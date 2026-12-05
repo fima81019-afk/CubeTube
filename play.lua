@@ -19,7 +19,7 @@ end
 local TOKEN = ""
 if fs.exists("token.txt") then
   local f = fs.open("token.txt", "r")
-  TOKEN = f.readAll()
+  TOKEN = f.readAll():gsub("%s+", "")
   f.close()
 else
   write("Введите токен GitHub (сохранится локально): ")
