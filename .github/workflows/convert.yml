@@ -28,21 +28,20 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg python3-pip wget build-essential libpoco-dev zlib1g-dev libopencl-dev
+          # Убрали libopencl-dev, так как его нет в репозиториях Ubuntu
+          sudo apt-get install -y ffmpeg python3-pip wget build-essential libpoco-dev zlib1g-dev
           pip install --upgrade yt-dlp
 
       - name: Build sanjuuni from source
         run: |
-          # Клонируем репозиторий и переключаемся на тег 0.5
           git clone https://github.com/MCJack123/sanjuuni.git
           cd sanjuuni
           git checkout 0.5
           
-          # Собираем (configure -> make)
-          ./configure
+          # Добавили --disable-opencl, чтобы собиралось на процессоре
+          ./configure --disable-opencl
           make -j$(nproc)
           
-          # Копируем бинарник в корень, чтобы он был доступен для следующих шагов
           cp sanjuuni ../
           cd ..
 
@@ -61,7 +60,6 @@ jobs:
             fi
           fi
           
-          # Проверка, что файл создался
           ls -la output.* || (echo "Output file was not created!" && exit 1)
           rm -f temp.* sanjuuni
 
