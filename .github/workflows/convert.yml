@@ -28,18 +28,16 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg python3-pip wget
+          sudo apt-get install -y ffmpeg python3-pip
           pip install --upgrade yt-dlp
-
-      - name: Download sanjuuni binary
-        run: |
-          # Скачиваем готовый бинарник из официального релиза
-          wget -q https://github.com/MCJack123/sanjuuni/releases/download/0.5/sanjuuni-linux-x86_64 -O sanjuuni
-          chmod +x sanjuuni
 
       - name: Download and convert
         run: |
           set -e
+          
+          # Даем права на запуск скачанному из репо бинарнику
+          chmod +x ./sanjuuni
+          
           if [ "${{ github.event.inputs.mode }}" == "music" ]; then
             yt-dlp -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
             ./sanjuuni -i temp.mp3 -o output.dfpwm --dfpwm
@@ -53,7 +51,7 @@ jobs:
           fi
           
           ls -la output.* || (echo "Output file was not created!" && exit 1)
-          rm -f temp.* sanjuuni
+          rm -f temp.*
 
       - name: Push to GitHub
         run: |
