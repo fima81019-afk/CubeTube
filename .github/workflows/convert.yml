@@ -28,8 +28,8 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          # Убрали libopencl-dev, так как его нет в репозиториях Ubuntu
-          sudo apt-get install -y ffmpeg python3-pip wget build-essential libpoco-dev zlib1g-dev
+          # Добавили dev-пакеты для FFmpeg
+          sudo apt-get install -y ffmpeg python3-pip wget build-essential libpoco-dev zlib1g-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev
           pip install --upgrade yt-dlp
 
       - name: Build sanjuuni from source
@@ -38,8 +38,8 @@ jobs:
           cd sanjuuni
           git checkout 0.5
           
-          # Добавили --disable-opencl, чтобы собиралось на процессоре
-          ./configure --disable-opencl
+          # Убрали флаг --disable-opencl, так как он его не узнает
+          ./configure
           make -j$(nproc)
           
           cp sanjuuni ../
