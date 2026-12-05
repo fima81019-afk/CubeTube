@@ -25,13 +25,26 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Install tools
+      - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg python3-pip wget
+          sudo apt-get install -y ffmpeg python3-pip wget build-essential libpoco-dev zlib1g-dev libopencl-dev
           pip install --upgrade yt-dlp
-          wget -q https://github.com/sanjuuni/sanjuuni/releases/latest/download/sanjuuni-linux-x86_64 -O sanjuuni
-          chmod +x sanjuuni
+
+      - name: Build sanjuuni from source
+        run: |
+          # Клонируем репозиторий и переключаемся на тег 0.5
+          git clone https://github.com/MCJack123/sanjuuni.git
+          cd sanjuuni
+          git checkout 0.5
+          
+          # Собираем (configure -> make)
+          ./configure
+          make -j$(nproc)
+          
+          # Копируем бинарник в корень, чтобы он был доступен для следующих шагов
+          cp sanjuuni ../
+          cd ..
 
       - name: Download and convert
         run: |
@@ -48,6 +61,7 @@ jobs:
             fi
           fi
           
+          # Проверка, что файл создался
           ls -la output.* || (echo "Output file was not created!" && exit 1)
           rm -f temp.* sanjuuni
 
