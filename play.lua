@@ -1,6 +1,8 @@
 -- === ПУБЛИЧНЫЕ НАСТРОЙКИ РЕПОЗИТОРИЯ ===
-local USER = "fima81019-afk"
-local REPO = "cc-media"
+-- Прямые ссылки, чтобы ничего не склеивалось неправильно
+local API_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/actions/workflows/convert.yml/dispatches"
+local RUNS_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/actions/runs?per_page=1"
+local RAW_BASE = "https://raw.githubusercontent.com/fima81019-afk/CubeTube/main/"
 -- ========================================
 
 local args = { ... }
@@ -31,13 +33,12 @@ end
 
 -- 2. Отправляем команду на GitHub Actions
 print("Отправка ссылки на конвертацию...")
-local apiUrl = "https://api.github.com/repos/" .. USER .. "/" .. REPO .. "/actions/workflows/convert.yml/dispatches"
 local body = textutils.serializeJSON({
   ref = "main",
   inputs = { url = url, mode = mode, aspect = aspect }
 })
 
-local res, err, errRes = http.post(apiUrl, body, {
+local res, err, errRes = http.post(API_URL, body, {
   ["Authorization"] = "Bearer " .. TOKEN,
   ["Accept"] = "application/vnd.github+json",
   ["User-Agent"] = "ComputerCraft"
@@ -58,17 +59,16 @@ res.close()
 
 if code ~= 204 then
   print("Ошибка запуска! Код ответа: " .. code)
-  print("Проверьте токен (удалите token.txt чтобы ввести заново) и имя репозитория.")
+  print("Проверьте токен (удалите token.txt чтобы ввести заново).")
   return
 end
 
 -- 3. Ждём готовности файла
 print("Конвертация на сервере GitHub...")
 sleep(15)
-local runsUrl = "https://api.github.com/repos/" .. USER .. "/" .. REPO .. "/actions/runs?per_page=1&branch=main"
 
 while true do
-  local r = http.get(runsUrl, {
+  local r = http.get(RUNS_URL, {
     ["Authorization"] = "Bearer " .. TOKEN,
     ["Accept"] = "application/vnd.github+json",
     ["User-Agent"] = "ComputerCraft"
@@ -79,7 +79,8 @@ while true do
     local run = data and data.workflow_runs and data.workflow_runs[1]
     if run and run.status == "completed" then
       if run.conclusion ~= "success" then
-        print("\nОшибка при конвертации видео на сервере! Статус: " .. tostring(run.conclusion))
+        print("\nОшибка при конвертации на сервере! Статус: " .. tostring(run.conclusion))
+        print("Ссылка на лог: " .. tostring(run.html_url))
         return
       end
       break
@@ -90,24 +91,26 @@ while true do
 end
 
 print("\nГотово! Запуск...")
-local rawBase = "https://raw.githubusercontent.com/" .. USER .. "/" .. REPO .. "/main/"
 
 if mode == "music" then
-  shell.run("speaker", "play", rawBase .. "output.dfpwm")
+  local tmp = "output.dfpwm"
+  if fs.exists(tmp) then fs.delete(tmp) end
+  shell.run("wget", RAW_BASE .. "output.dfpwm?t=" .. os.epoch("utc"), tmp)
+  shell.run("speaker", "play", tmp)
   return
 end
 
--- 4. Видео с оптимизацией 4x3 / 3x3
+-- 4. Видео
 local PLAYER_FILE = "32vid-player.lua"
 local VIDEO_FILE = "output.32vid"
 
 if not fs.exists(PLAYER_FILE) then
-  -- Укажи тут актуальный путь до плеера 32vid, если он у тебя в другом месте
+  -- Ссылка на скачивание плеера (если он у тебя лежит в CubeTube, замени ссылку на RAW_BASE .. "32vid-player.lua")
   shell.run("wget", "https://raw.githubusercontent.com/MC-32vid/32vid-player/main/32vid-player.lua", PLAYER_FILE)
 end
 
 if fs.exists(VIDEO_FILE) then fs.delete(VIDEO_FILE) end
-shell.run("wget", rawBase .. "output.32vid?t=" .. os.epoch("utc"), VIDEO_FILE)
+shell.run("wget", RAW_BASE .. "output.32vid?t=" .. os.epoch("utc"), VIDEO_FILE)
 
 local mon = peripheral.find("monitor")
 if mon then
