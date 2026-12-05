@@ -1,0 +1,37 @@
+name: Build sanjuuni (One-time setup)
+
+on:
+  workflow_dispatch: # Запускается только вручную
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libpoco-dev zlib1g-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libavdevice-dev libswresample-dev
+
+      - name: Build sanjuuni from source
+        run: |
+          git clone https://github.com/MCJack123/sanjuuni.git
+          cd sanjuuni
+          git checkout 0.5
+          ./configure
+          make -j$(nproc)
+          cp sanjuuni ../
+          cd ..
+
+      - name: Push binary to repo
+        run: |
+          git config user.name "GitHub Action"
+          git config user.email "action@github.com"
+          git add sanjuuni
+          git commit -m "Add compiled sanjuuni binary" || exit 0
+          git push
