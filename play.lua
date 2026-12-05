@@ -37,11 +37,23 @@ local body = textutils.serializeJSON({
   inputs = { url = url, mode = mode, aspect = aspect }
 })
 
-local res, err = http.post(apiUrl, body, {
+local res, err, errRes = http.post(apiUrl, body, {
   ["Authorization"] = "Bearer " .. TOKEN,
   ["Accept"] = "application/vnd.github+json",
   ["User-Agent"] = "ComputerCraft"
 })
+
+if not res then
+  print("Ошибка: " .. tostring(err))
+  if errRes then
+    print("Код: " .. errRes.getResponseCode())
+    print(errRes.readAll())
+    errRes.close()
+  end
+  return
+end
+res.close()
+
 
 if not res then
   print("Ошибка запуска! Проверьте токен (удалите token.txt чтобы ввести заново).")
