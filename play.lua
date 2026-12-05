@@ -1,11 +1,7 @@
 -- === ПУБЛИЧНЫЕ НАСТРОЙКИ РЕПОЗИТОРИЯ ===
 local USER = "fima81019-afk"
 local REPO = "cc-media"
-local BRANCH = "main"
 -- ========================================
-
-local API_BASE = "https://api.github.com"
-local RAW_BASE = "https://raw.githubusercontent.com/" .. USER .. "/" .. REPO .. "/" .. BRANCH .. "/"
 
 local args = { ... }
 local mode = args[1]
@@ -19,7 +15,7 @@ if (mode ~= "video" and mode ~= "music") or not url then
   return
 end
 
--- 1. Токен
+-- 1. Читаем токен
 local TOKEN = ""
 if fs.exists("token.txt") then
   local f = fs.open("token.txt", "r")
@@ -33,15 +29,15 @@ else
   f.close()
 end
 
--- 2. Запуск workflow
+-- 2. Отправляем команду на GitHub Actions
 print("Отправка ссылки на конвертацию...")
-local dispatchUrl = API_BASE .. "/repos/" .. USER .. "/" .. REPO .. "/actions/workflows/convert.yml/dispatches"
+local apiUrl = "https://api.github.com/repos/" .. USER .. "/" .. REPO .. "/actions/workflows/convert.yml/dispatches"
 local body = textutils.serializeJSON({
-  ref = BRANCH,
+  ref = "main",
   inputs = { url = url, mode = mode, aspect = aspect }
 })
 
-local res, err, errRes = http.post(dispatchUrl, body, {
+local res, err, errRes = http.post(apiUrl, body, {
   ["Authorization"] = "Bearer " .. TOKEN,
   ["Accept"] = "application/vnd.github+json",
   ["User-Agent"] = "ComputerCraft"
@@ -59,16 +55,17 @@ end
 
 local code = res.getResponseCode()
 res.close()
+
 if code ~= 204 then
-  print("GitHub вернул код " .. code .. " (ожидался 204).")
-  print("Проверьте токен (scope: repo + workflow) и удалите token.txt, чтобы ввести заново.")
+  print("Ошибка запуска! Код ответа: " .. code)
+  print("Проверьте токен (удалите token.txt чтобы ввести заново) и имя репозитория.")
   return
 end
 
--- 3. Ждём завершения
+-- 3. Ждём готовности файла
 print("Конвертация на сервере GitHub...")
 sleep(15)
-local runsUrl = API_BASE .. "/repos/" .. USER .. "/" .. REPO .. "/actions/runs?per_page=1&branch=" .. BRANCH
+local runsUrl = "https://api.github.com/repos/" .. USER .. "/" .. REPO .. "/actions/runs?per_page=1&branch=main"
 
 while true do
   local r = http.get(runsUrl, {
@@ -82,8 +79,7 @@ while true do
     local run = data and data.workflow_runs and data.workflow_runs[1]
     if run and run.status == "completed" then
       if run.conclusion ~= "success" then
-        print("\nОшибка конвертации на сервере! Conclusion: " .. tostring(run.conclusion))
-        print("Откройте " .. run.html_url)
+        print("\nОшибка при конвертации видео на сервере! Статус: " .. tostring(run.conclusion))
         return
       end
       break
@@ -94,27 +90,24 @@ while true do
 end
 
 print("\nГотово! Запуск...")
+local rawBase = "https://raw.githubusercontent.com/" .. USER .. "/" .. REPO .. "/main/"
 
--- 4. Воспроизведение
 if mode == "music" then
-  local tmp = "output.dfpwm"
-  if fs.exists(tmp) then fs.delete(tmp) end
-  shell.run("wget", RAW_BASE .. "output.dfpwm?t=" .. os.epoch("utc"), tmp)
-  shell.run("speaker", "play", tmp)
+  shell.run("speaker", "play", rawBase .. "output.dfpwm")
   return
 end
 
--- Видео
+-- 4. Видео с оптимизацией 4x3 / 3x3
 local PLAYER_FILE = "32vid-player.lua"
 local VIDEO_FILE = "output.32vid"
 
 if not fs.exists(PLAYER_FILE) then
-  -- Замените URL ниже на актуальный плеер .32vid для CC:Tweaked
+  -- Укажи тут актуальный путь до плеера 32vid, если он у тебя в другом месте
   shell.run("wget", "https://raw.githubusercontent.com/MC-32vid/32vid-player/main/32vid-player.lua", PLAYER_FILE)
 end
 
 if fs.exists(VIDEO_FILE) then fs.delete(VIDEO_FILE) end
-shell.run("wget", RAW_BASE .. "output.32vid?t=" .. os.epoch("utc"), VIDEO_FILE)
+shell.run("wget", rawBase .. "output.32vid?t=" .. os.epoch("utc"), VIDEO_FILE)
 
 local mon = peripheral.find("monitor")
 if mon then

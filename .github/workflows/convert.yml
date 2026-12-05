@@ -28,60 +28,48 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg python3-pip
+          sudo apt-get install -y ffmpeg python3-pip wget
           pip install --upgrade yt-dlp
-
-      - name: Install sanjuuni (real binary)
-        run: |
-          # Берём релизный ассет sanjuuni-linux-x86_64 с GitHub Releases
-          # Если репозиторий sanjuuni переехал — поправьте URL ниже.
+          
+          # Скачиваем РЕАЛЬНЫЙ бинарник sanjuuni, а не HTML страницу
           wget -q https://github.com/sanjuuni/sanjuuni/releases/latest/download/sanjuuni-linux-x86_64 -O sanjuuni
           chmod +x sanjuuni
-          ./sanjuuni --version || ./sanjuuni -h || true
+          ./sanjuuni --help || echo "Sanjuuni установлен"
 
-      - name: Write cookies
+      - name: Write Cookies
         env:
           YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
           if [ -n "$YT_COOKIES" ]; then
             printf "%s" "$YT_COOKIES" > cookies.txt
-          else
-            echo "No cookies provided, continuing without them"
           fi
 
       - name: Download and convert
-        env:
-          URL: ${{ github.event.inputs.url }}
-          MODE: ${{ github.event.inputs.mode }}
-          ASPECT: ${{ github.event.inputs.aspect }}
         run: |
           set -e
           COOKIE_ARG=""
           if [ -f cookies.txt ]; then COOKIE_ARG="--cookies cookies.txt"; fi
 
-          if [ "$MODE" = "music" ]; then
-            yt-dlp $COOKIE_ARG -x --audio-format mp3 -o "temp.%(ext)s" "$URL"
+          if [ "${{ github.event.inputs.mode }}" == "music" ]; then
+            yt-dlp $COOKIE_ARG -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
             ./sanjuuni -i temp.mp3 -o output.dfpwm --dfpwm
           else
-            yt-dlp $COOKIE_ARG -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best" \
-              --merge-output-format mp4 -o "temp.%(ext)s" "$URL"
-
-            if [ "$ASPECT" = "3x3" ]; then
-              # Квадратное видео — обрезаем по ширине, оставляя поле по бокам
+            yt-dlp $COOKIE_ARG -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/mp4" -o "temp.mp4" "${{ github.event.inputs.url }}"
+            if [ "${{ github.event.inputs.aspect }}" == "3x3" ]; then
               ./sanjuuni -i temp.mp4 -o output.32vid --32vid -w 61 -h 52
             else
               ./sanjuuni -i temp.mp4 -o output.32vid --32vid -w 82 -h 52
             fi
           fi
-
-          # Проверяем, что файл действительно создан — иначе шаг Push упадёт молча
-          ls -la output.* || (echo "Output file was not created!" && exit 1)
-          rm -f temp.* cookies.txt sanjuuni
+          
+          # Проверка: если файл не создался - падаем с ошибкой здесь, а не на Push
+          ls -la output.* || (echo "ОШИБКА: Файл не создан!" && exit 1)
+          rm -f temp.* sanjuuni cookies.txt
 
       - name: Push to GitHub
         run: |
           git config user.name "GitHub Action"
           git config user.email "action@github.com"
           git add output.*
-          git commit -m "Update media: ${{ github.event.inputs.mode }} / ${{ github.event.inputs.url }}" || exit 0
+          git commit -m "Update media" || exit 0
           git push
