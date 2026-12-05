@@ -30,31 +30,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg python3-pip wget
           pip install --upgrade yt-dlp
-          
-          # Скачиваем РЕАЛЬНЫЙ бинарник sanjuuni, а не HTML страницу
           wget -q https://github.com/sanjuuni/sanjuuni/releases/latest/download/sanjuuni-linux-x86_64 -O sanjuuni
           chmod +x sanjuuni
-          ./sanjuuni --help || echo "Sanjuuni установлен"
-
-      - name: Write Cookies
-        env:
-          YT_COOKIES: ${{ secrets.YT_COOKIES }}
-        run: |
-          if [ -n "$YT_COOKIES" ]; then
-            printf "%s" "$YT_COOKIES" > cookies.txt
-          fi
 
       - name: Download and convert
         run: |
           set -e
-          COOKIE_ARG=""
-          if [ -f cookies.txt ]; then COOKIE_ARG="--cookies cookies.txt"; fi
-
           if [ "${{ github.event.inputs.mode }}" == "music" ]; then
-            yt-dlp $COOKIE_ARG -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
+            yt-dlp -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
             ./sanjuuni -i temp.mp3 -o output.dfpwm --dfpwm
           else
-            yt-dlp $COOKIE_ARG -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/mp4" -o "temp.mp4" "${{ github.event.inputs.url }}"
+            yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/mp4" -o "temp.mp4" "${{ github.event.inputs.url }}"
             if [ "${{ github.event.inputs.aspect }}" == "3x3" ]; then
               ./sanjuuni -i temp.mp4 -o output.32vid --32vid -w 61 -h 52
             else
@@ -62,9 +48,8 @@ jobs:
             fi
           fi
           
-          # Проверка: если файл не создался - падаем с ошибкой здесь, а не на Push
-          ls -la output.* || (echo "ОШИБКА: Файл не создан!" && exit 1)
-          rm -f temp.* sanjuuni cookies.txt
+          ls -la output.* || (echo "Output file was not created!" && exit 1)
+          rm -f temp.* sanjuuni
 
       - name: Push to GitHub
         run: |

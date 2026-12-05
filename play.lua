@@ -1,6 +1,5 @@
 -- === ПУБЛИЧНЫЕ НАСТРОЙКИ РЕПОЗИТОРИЯ ===
--- Прямые ссылки, чтобы ничего не склеивалось неправильно
-local API_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/actions/workflows/convert.yml"
+local API_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/actions/workflows/convert.yml/dispatches"
 local RUNS_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/actions/runs?per_page=1"
 local RAW_BASE = "https://raw.githubusercontent.com/fima81019-afk/CubeTube/main/"
 -- ========================================
@@ -105,7 +104,6 @@ local PLAYER_FILE = "32vid-player.lua"
 local VIDEO_FILE = "output.32vid"
 
 if not fs.exists(PLAYER_FILE) then
-  -- Ссылка на скачивание плеера (если он у тебя лежит в CubeTube, замени ссылку на RAW_BASE .. "32vid-player.lua")
   shell.run("wget", "https://raw.githubusercontent.com/MC-32vid/32vid-player/main/32vid-player.lua", PLAYER_FILE)
 end
 
