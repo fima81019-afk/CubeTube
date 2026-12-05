@@ -25,29 +25,19 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Install build tools
+      - name: Install tools
         run: |
           sudo apt-get update
-          # Добавили libavdevice-dev и libswresample-dev
-          sudo apt-get install -y ffmpeg python3-pip wget build-essential libpoco-dev zlib1g-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libavdevice-dev libswresample-dev
+          sudo apt-get install -y ffmpeg python3-pip wget
           pip install --upgrade yt-dlp
-
-      - name: Build sanjuuni from source
-        run: |
-          git clone https://github.com/MCJack123/sanjuuni.git
-          cd sanjuuni
-          git checkout 0.5
-          
-          # Убрали флаг --disable-opencl, так как он его не узнает
-          ./configure
-          make -j$(nproc)
-          
-          cp sanjuuni ../
-          cd ..
 
       - name: Download and convert
         run: |
           set -e
+          
+          # Просто даем права на запуск уже скачанному бинарнику
+          chmod +x ./sanjuuni
+          
           if [ "${{ github.event.inputs.mode }}" == "music" ]; then
             yt-dlp -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
             ./sanjuuni -i temp.mp3 -o output.dfpwm --dfpwm
@@ -61,7 +51,7 @@ jobs:
           fi
           
           ls -la output.* || (echo "Output file was not created!" && exit 1)
-          rm -f temp.* sanjuuni
+          rm -f temp.*
 
       - name: Push to GitHub
         run: |
