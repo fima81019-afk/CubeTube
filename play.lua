@@ -1,0 +1,116 @@
+-- === ПУБЛИЧНЫЕ НАСТРОЙКИ РЕПОЗИТОРИЯ ===
+local USER = "fima81019-afk"
+local REPO = "cc-media"
+-- ========================================
+
+local args = { ... }
+local mode = args[1]
+local url = args[2]
+local aspect = args[3] or "4x3"
+
+if (mode ~= "video" and mode ~= "music") or not url then
+  print("Использование:")
+  print("  play video <ссылка> [3x3]")
+  print("  play music <ссылка>")
+  return
+end
+
+-- 1. Читаем токен с локального диска игры (или просим ввести 1 раз)
+local TOKEN = ""
+if fs.exists("token.txt") then
+  local f = fs.open("token.txt", "r")
+  TOKEN = f.readAll()
+  f.close()
+else
+  write("Введите токен GitHub (сохранится локально): ")
+  TOKEN = read("*") -- скрывает ввод звёздочками
+  local f = fs.open("token.txt", "w")
+  f.write(TOKEN)
+  f.close()
+end
+
+-- 2. Отправляем команду на GitHub Actions
+print("Отправка ссылки на конвертацию...")
+local apiUrl = "https://github.com" .. USER .. "/" .. REPO .. "/actions/workflows/convert.yml/dispatches"
+local body = textutils.serializeJSON({
+  ref = "main",
+  inputs = { url = url, mode = mode, aspect = aspect }
+})
+
+local res, err = http.post(apiUrl, body, {
+  ["Authorization"] = "Bearer " .. TOKEN,
+  ["Accept"] = "application/vnd.github+json",
+  ["User-Agent"] = "ComputerCraft"
+})
+
+if not res then
+  print("Ошибка запуска! Проверьте токен (удалите token.txt чтобы ввести заново).")
+  return
+end
+res.close()
+
+-- 3. Ждём готовности файла
+print("Конвертация на сервере GitHub...")
+sleep(15)
+local runsUrl = "https://github.com" .. USER .. "/" .. REPO .. "/actions/runs?per_page=1"
+
+while true do
+  local r = http.get(runsUrl, {
+    ["Authorization"] = "Bearer " .. TOKEN,
+    ["User-Agent"] = "ComputerCraft"
+  })
+  if r then
+    local data = textutils.unserializeJSON(r.readAll())
+    r.close()
+    local run = data and data.workflow_runs and data.workflow_runs[1]
+    if run and run.status == "completed" then
+      if run.conclusion ~= "success" then
+        print("Ошибка при конвертации видео на сервере!")
+        return
+      end
+      break
+    end
+  end
+  write(".")
+  sleep(5)
+end
+
+print("\nГотово! Запуск...")
+local rawBase = "https://githubusercontent.com" .. USER .. "/" .. REPO .. "/main/"
+
+if mode == "music" then
+  shell.run("speaker", "play", rawBase .. "output.dfpwm")
+  return
+end
+
+-- 4. Видео с оптимизацией 4x3 / 3x3
+local PLAYER_FILE = "32vid-player.lua"
+local VIDEO_FILE = "output.32vid"
+
+if not fs.exists(PLAYER_FILE) then
+  shell.run("wget", "https://githubusercontent.com", PLAYER_FILE)
+end
+
+if fs.exists(VIDEO_FILE) then fs.delete(VIDEO_FILE) end
+shell.run("wget", rawBase .. "output.32vid?t=" .. os.epoch("utc"), VIDEO_FILE)
+
+local mon = peripheral.find("monitor")
+if mon then
+  mon.setTextScale(0.5)
+  mon.setBackgroundColor(colors.black)
+  mon.clear()
+  local mw, mh = mon.getSize()
+  local targetTerm = mon
+
+  if aspect == "3x3" then
+    local winW = math.floor(mw * 0.75)
+    local startX = math.floor((mw - winW) / 2) + 1
+    targetTerm = window.create(mon, startX, 1, winW, mh)
+  end
+
+  local oldTerm = term.redirect(targetTerm)
+  shell.run(PLAYER_FILE, VIDEO_FILE)
+  term.redirect(oldTerm)
+else
+  shell.run(PLAYER_FILE, VIDEO_FILE)
+end

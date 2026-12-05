@@ -1,0 +1,57 @@
+name: Convert Media for CC
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'YouTube or direct URL'
+        required: true
+      mode:
+        description: 'video or music'
+        required: true
+        default: 'video'
+      aspect:
+        description: '4x3 or 3x3'
+        required: false
+        default: '4x3'
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg python3-pip
+          pip install yt-dlp
+          wget -q https://github.com -O sanjuuni
+          chmod +x sanjuuni
+
+      - name: Download and convert
+        run: |
+          if [ "${{ github.event.inputs.mode }}" == "music" ]; then
+            yt-dlp -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
+            ./sanjuuni -i temp.mp3 -o output.dfpwm --dfpwm
+          else
+            yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/mp4" -o "temp.mp4" "${{ github.event.inputs.url }}"
+            if [ "${{ github.event.inputs.aspect }}" == "3x3" ]; then
+              ./sanjuuni -i temp.mp4 -o output.32vid --32vid -w 61 -h 52
+            else
+              ./sanjuuni -i temp.mp4 -o output.32vid --32vid -w 82 -h 52
+            fi
+          fi
+          rm -f temp.* sanjuuni
+
+      - name: Push to GitHub
+        run: |
+          git config user.name "GitHub Action"
+          git config user.email "action@github.com"
+          git add output.*
+          git commit -m "Update media" || exit 0
+          git push
