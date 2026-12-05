@@ -1,6 +1,6 @@
 -- === ПУБЛИЧНЫЕ НАСТРОЙКИ РЕПОЗИТОРИЯ ===
 -- Прямые ссылки, чтобы ничего не склеивалось неправильно
-local API_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/actions/workflows/convert.yml/dispatches"
+local API_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/actions/workflows/convert.yml"
 local RUNS_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/actions/runs?per_page=1"
 local RAW_BASE = "https://raw.githubusercontent.com/fima81019-afk/CubeTube/main/"
 -- ========================================
