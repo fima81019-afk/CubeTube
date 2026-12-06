@@ -55,41 +55,33 @@ jobs:
         run: |
           set -e
           
-          # 1. Очищаем строку от всего, кроме символов Base64
           CLEAN_B64=$(echo "$YT_COOKIES_B64" | tr -cd 'A-Za-z0-9+/=')
-          
-          # 2. Выравниваем длину под кратность 4
           while [ $(( ${#CLEAN_B64} % 4 )) -ne 0 ]; do CLEAN_B64="${CLEAN_B64}="; done
-          
-          # 3. Декодируем в файл
           echo -n "$CLEAN_B64" | base64 -d -i > cookies.txt
           
-          echo "Первая строка cookies.txt:"
-          head -n 1 cookies.txt
+          echo "Куки готовы."
           
-          # Флаги для скачивания
-          YTDLP_OPTS="--cookies cookies.txt --impersonate firefox --user-agent \"Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0\" --remote-components ejs:github --downloader aria2c"
+          # Убрали --downloader aria2c, добавили --http-chunk-size
+          YTDLP_OPTS="--cookies cookies.txt --impersonate firefox --user-agent \"Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0\" --remote-components ejs:github --http-chunk-size 10M --retries 10"
 
           if [ "${{ github.event.inputs.mode }}" == "music" ]; then
-            # Режим МУЗЫКА
             eval yt-dlp $YTDLP_OPTS -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
             ./sanjuuni -i temp.mp3 -o output.dfpwm --dfpwm
           else
-            # Режим ВИДЕО
-            # 1. Скачиваем ТОЛЬКО видео (без звука), максимум 720p, H.264
+            # Скачиваем ТОЛЬКО видео (без звука) в 720p
             eval yt-dlp $YTDLP_OPTS -f "bestvideo[height\<=720][vcodec^=avc]" -o "video_only.mp4" "${{ github.event.inputs.url }}"
             
-            # 2. Скачиваем ТОЛЬКО аудио
+            # Скачиваем ТОЛЬКО аудио
             eval yt-dlp $YTDLP_OPTS -f "bestaudio[ext=m4a]" -o "audio_only.m4a" "${{ github.event.inputs.url }}"
             
-            # 3. Конвертируем видео в 32vid БЕЗ звука (флаг -m отключает звук)
+            # Конвертируем видео в 32vid БЕЗ звука (флаг -m)
             if [ "${{ github.event.inputs.aspect }}" == "3x3" ]; then
               ./sanjuuni -i video_only.mp4 -o output.32vid --32vid -w 61 -h 52 -m
             else
               ./sanjuuni -i video_only.mp4 -o output.32vid --32vid -w 82 -h 52 -m
             fi
             
-            # 4. Конвертируем аудио в dfpwm
+            # Конвертируем аудио в dfpwm
             ./sanjuuni -i audio_only.m4a -o output.dfpwm --dfpwm
           fi
           
