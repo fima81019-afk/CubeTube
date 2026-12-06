@@ -55,27 +55,20 @@ jobs:
         run: |
           set -e
           
-          CLEAN_B64=$(echo "$YT_COOKIES_B64" | tr -d ' \n\r\t')
-          echo "Длина секрета: ${#CLEAN_B64}"
+          # Очищаем и выравниваем Base64
+          CLEAN_B64=$(echo -n "$YT_COOKIES_B64" | tr -d ' \n\r\t')
+          while [ $(( ${#CLEAN_B64} % 4 )) -ne 0 ]; do CLEAN_B64="${CLEAN_B64}="; done
           
-          # Добавляем '=' на конце, если их не хватает (Base64 требует выравнивания)
-          if [[ "${CLEAN_B64}" != *"="* ]]; then
-             CLEAN_B64="${CLEAN_B64}=="
-          fi
+          # Декодируем (с флагом -i на всякий случай)
+          echo -n "$CLEAN_B64" | base64 -d -i > cookies.txt 2>/dev/null || true
           
-          # Флаг -i позволяет игнорировать некорректные символы
-          echo "$CLEAN_B64" | base64 -d -i > cookies.txt || true
-          
-          # Если файл получился пустым или без заголовка, склеиваем его вручную
           if ! grep -q "# Netscape HTTP Cookie File" cookies.txt; then
-            echo "Заголовок Netscape не найден, добавляем принудительно..."
-            # Создаем временный файл с заголовком и дописываем туда наши куки
-            echo "# Netscape HTTP Cookie File" > temp_cookies.txt
-            cat cookies.txt >> temp_cookies.txt
-            mv temp_cookies.txt cookies.txt
+            echo "# Netscape HTTP Cookie File" > temp.txt
+            cat cookies.txt >> temp.txt
+            mv temp.txt cookies.txt
           fi
           
-          echo "Первая строка cookies.txt:"
+          echo "Куки готовы. Начало файла:"
           head -n 1 cookies.txt
           
           YTDLP_OPTS="--cookies cookies.txt --impersonate firefox --user-agent \"Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0\" --remote-components ejs:github --downloader aria2c"
