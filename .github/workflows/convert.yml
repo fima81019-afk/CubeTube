@@ -51,11 +51,27 @@ jobs:
 
       - name: Download and convert
         env:
-          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+          YT_COOKIES_B64: ${{ secrets.YT_COOKIES }}
         run: |
           set -e
-          printf '%s' "$YT_COOKIES" > cookies.txt
           
+          # 1. ПРОВЕРКА: выводим первые 50 символов из секрета
+          echo "Начало секрета: ${YT_COOKIES_B64:0:50}"
+          
+          # Если там пусто или это HTML, мы сразу это увидим
+          if [[ "${YT_COOKIES_B64}" != IyBOZXRzY2FwZSBIVFRQIENvb2tpZSBGaWxl* ]]; then
+            echo "ОШИБКА: Секрет не является Base64-строкой от Netscape cookie файла!"
+            echo "Убедись, что ты закодировал файл именно через PowerShell в base64."
+            exit 1
+          fi
+
+          # 2. Раскодируем (используем --ignore-garbage на случай лишних пробелов)
+          echo "$YT_COOKIES_B64" | base64 -d --ignore-garbage > cookies.txt
+          
+          echo "Первая строка cookies.txt:"
+          head -n 1 cookies.txt
+          
+          # 3. Флаги для маскировки
           YTDLP_OPTS="--cookies cookies.txt --impersonate firefox --user-agent \"Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0\""
 
           if [ "${{ github.event.inputs.mode }}" == "music" ]; then
