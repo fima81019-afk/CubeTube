@@ -8,21 +8,24 @@ local art = {
   { "\128\130\140\155\143\143\152\140\129\128", "000fff0000", "fff000ffff" },
 }
 
-shell.run("clear")
+term.clear()
 
 print("1/2 Скачивание play.lua...")
 shell.run("wget", github .. "play.lua", "play.lua")
 sleep(1)
-shell.run("clear")
+
+term.clear()
 
 print("2/2 Скачивание gui.lua...")
 shell.run("wget", github .. "gui.lua", "gui.lua")
 sleep(1)
-shell.run("clear")
+
+term.clear()
 
 print("Установка завершена!")
 sleep(2)
-shell.run("clear")
+
+term.clear()
 
 -- Вместо term.blit(art) напиши это:
 local w, h = term.getSize()
