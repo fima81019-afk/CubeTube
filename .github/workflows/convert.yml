@@ -73,8 +73,7 @@ jobs:
             eval yt-dlp $YTDLP_OPTS -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
             ./sanjuuni -i temp.mp3 -o output.dfpwm --dfpwm
           else
-            eval yt-dlp $YTDLP_OPTS -f "bestvideo[height<=720][vcodec^=avc]+bestaudio[ext=m4a]/best[height<=720]" --merge-output-format mp4 -o "temp.mp4" "${{ github.event.inputs.url }}"
-            if [ "${{ github.event.inputs.aspect }}" == "3x3" ]; then
+            eval yt-dlp $YTDLP_OPTS -f "bestvideo[height\<=720][vcodec^=avc]+bestaudio[ext=m4a]/best[height\<=720]" --merge-output-format mp4 -o "temp.mp4" "${{ github.event.inputs.url }}"            if [ "${{ github.event.inputs.aspect }}" == "3x3" ]; then
               ./sanjuuni -i temp.mp4 -o output.32vid --32vid -w 61 -h 52
             else
               ./sanjuuni -i temp.mp4 -o output.32vid --32vid -w 82 -h 52
