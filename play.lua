@@ -30,13 +30,16 @@ else
   f.close()
 end
 
--- 2. Отправляем команду на GitHub Actions
+-- 2. Отправляем команду на GitHub (создаем Issue)
+print("Отправка ссылки на ПК (через GitHub)...")
+local issueUrl = "https://api.github.com/repos/fima81019-afk/CubeTube/issues"
 local body = textutils.serializeJSON({
-  ref = "main",
-  inputs = { url = url, mode = mode, aspect = aspect }
+  title = "Задача на конвертацию",
+  body = "URL: " .. url .. " | MODE: " .. mode .. " | ASPECT: " .. aspect,
+  labels = {"convert"}
 })
 
-local res, err, errRes = http.post(API_URL, body, {
+local res, err = http.post(issueUrl, body, {
   ["Authorization"] = "Bearer " .. TOKEN,
   ["Accept"] = "application/vnd.github+json",
   ["User-Agent"] = "ComputerCraft"
@@ -44,13 +47,9 @@ local res, err, errRes = http.post(API_URL, body, {
 
 if not res then
   print("Ошибка сети: " .. tostring(err))
-  if errRes then
-    print("Код: " .. errRes.getResponseCode())
-    print(errRes.readAll())
-    errRes.close()
-  end
   return
 end
+res.close()
 
 local code = res.getResponseCode()
 res.close()

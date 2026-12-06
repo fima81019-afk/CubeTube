@@ -50,43 +50,27 @@ jobs:
           deno-version: v2.x
 
       - name: Download and convert
-        env:
-          YT_COOKIES_B64: ${{ secrets.YT_COOKIES }}
         run: |
           set -e
           
-          CLEAN_B64=$(echo "$YT_COOKIES_B64" | tr -cd 'A-Za-z0-9+/=')
-          while [ $(( ${#CLEAN_B64} % 4 )) -ne 0 ]; do CLEAN_B64="${CLEAN_B64}="; done
-          echo -n "$CLEAN_B64" | base64 -d -i > cookies.txt
+          # Скачиваем файл (который загрузил наш ПК) напрямую из репозитория
+          # Это быстро, так как это просто raw-файл
+          curl -L -o input_file "${{ github.event.inputs.url }}"
           
-          echo "Куки готовы."
-          
-          # Убрали --downloader aria2c, добавили --http-chunk-size
-          YTDLP_OPTS="--cookies cookies.txt --impersonate firefox --user-agent \"Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0\" --remote-components ejs:github --http-chunk-size 10M --retries 10"
-
           if [ "${{ github.event.inputs.mode }}" == "music" ]; then
-            eval yt-dlp $YTDLP_OPTS -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
-            ./sanjuuni -i temp.mp3 -o output.dfpwm --dfpwm
+            # Если музыка - конвертируем в dfpwm
+            ./sanjuuni -i input_file -o output.dfpwm --dfpwm
           else
-            # Скачиваем ТОЛЬКО видео (без звука) в 720p
-            eval yt-dlp $YTDLP_OPTS -f "bestvideo[height\<=720][vcodec^=avc]" -o "video_only.mp4" "${{ github.event.inputs.url }}"
-            
-            # Скачиваем ТОЛЬКО аудио
-            eval yt-dlp $YTDLP_OPTS -f "bestaudio[ext=m4a]" -o "audio_only.m4a" "${{ github.event.inputs.url }}"
-            
-            # Конвертируем видео в 32vid БЕЗ звука (флаг -m)
+            # Если видео - конвертируем в 32vid без звука (-m)
             if [ "${{ github.event.inputs.aspect }}" == "3x3" ]; then
-              ./sanjuuni -i video_only.mp4 -o output.32vid --32vid -w 61 -h 52 -m
+              ./sanjuuni -i input_file -o output.32vid --32vid -w 61 -h 52 -m
             else
-              ./sanjuuni -i video_only.mp4 -o output.32vid --32vid -w 82 -h 52 -m
+              ./sanjuuni -i input_file -o output.32vid --32vid -w 82 -h 52 -m
             fi
-            
-            # Конвертируем аудио в dfpwm
-            ./sanjuuni -i audio_only.m4a -o output.dfpwm --dfpwm
           fi
           
-          ls -la output.* || (echo "Output file was not created!" && exit 1)
-          rm -f temp.* video_only.mp4 audio_only.m4a cookies.txt sanjuuni
+          ls -la output.* || (echo "Ошибка: файл не создан!" && exit 1)
+          rm -f input_file sanjuuni
 
       - name: Push to GitHub
         run: |
