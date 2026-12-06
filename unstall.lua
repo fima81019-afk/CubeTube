@@ -53,6 +53,9 @@ end
 print("Удачи!")
 sleep(2)
 
+shell.run("clear")
+
+
 if fs.exists("unstall.lua") then
     fs.delete("unstall.lua")
 end
