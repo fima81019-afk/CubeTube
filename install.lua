@@ -1,5 +1,5 @@
 <<<<<<< HEAD
-local github =  https://github.com/fima81019-afk/CubeTube/main/
+local github =  https://raw.githubusercontent.com/fima81019-afk/CubeTube/main/
 wget github/play.lua play.lua
 print("1/2 download")
 wget github/gui.lua gui.lua
