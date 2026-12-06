@@ -1,15 +1,35 @@
-local art = {
-  { "\128\159\140\134\131\131\137\140\144\128", "0f00000000", "f0ffffffff" },
-  { "\151\129\159\128\129\144\130\159\130\148", "f0f0000f00", "0f0ffff0ff" },
-  { "\149\128\128\136\128\128\136\128\128\149", "0f000000f0", "f0ffffffff" }, -- Исправлено: цвета подогнаны под символы
-  { "\138\144\129\159\128\129\144\130\159\133", "000f0000f0", "fff0ffff0f" },
-  { "\128\130\140\155\143\143\152\140\129\128", "000fff0000", "fff000ffff" },
-}
-
 term.clear()
 term.setCursorPos(1, 1)
 
-for y = 1, #art do
-    term.setCursorPos(1, y)
-    term.blit(art[y][1], art[y][2], art[y][3])
+-- 1 = тесто, 2 = шоколад, 0 = фон (прозрачный)
+local cookie = {
+    "01110",
+    "12121",
+    "11011",
+    "12121",
+    "01110"
+}
+
+local bgColor     = colors.white
+local cookieColor = colors.orange
+local chipColor   = colors.brown
+
+term.setBackgroundColor(bgColor)
+
+for y = 1, 5 do
+    for x = 1, 5 do
+        local c = cookie[y]:sub(x, x)
+        if c == "1" then
+            term.setBackgroundColor(cookieColor)
+        elseif c == "2" then
+            term.setBackgroundColor(chipColor)
+        else
+            term.setBackgroundColor(bgColor)
+        end
+        term.write(" ")
+    end
+    print()
 end
+
+term.setBackgroundColor(bgColor)
+term.setCursorPos(1, 7)
