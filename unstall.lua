@@ -6,6 +6,8 @@ local art = {
   { "\128\130\140\155\143\143\152\140\129\128", "000fff0000", "fff000ffff" },
 }
 
+shell.run(clear)
+
 print("Удаление play.lua(1/3)")
 if fs.exists("play.lua") then
     fs.delete("play.lua")
