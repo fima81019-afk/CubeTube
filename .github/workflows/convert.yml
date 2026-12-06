@@ -33,49 +33,36 @@ jobs:
 
       - name: Build sanjuuni from local folder
         run: |
-          # Проверяем, что папка существует (на всякий случай)
           ls -la .github/workflows/sanjuuni
-          
           cd .github/workflows/sanjuuni
-          
-          # ВЫДАЕМ ПРАВА на выполнение скрипту configure
           chmod +x configure
-          
-          # ПРИМЕНЯЕМ ПАТЧ: заменяем устаревшую функцию на актуальную для FFmpeg 7
           sed -i 's/swr_alloc_set_opts/swr_alloc_set_opts2/g' configure
-          
-          # Запускаем конфигурацию
           ./configure
-          
-          # Собираем
           make -j$(nproc)
-          
-          # Ищем собранный бинарник sanjuuni во всех вложенных папках и копируем его наверх
           find . -type f -name "sanjuuni" -exec cp {} $GITHUB_WORKSPACE/sanjuuni \;
-          
-          # Возвращаемся в корень репозитория
           cd $GITHUB_WORKSPACE
-          
-          # Выдаем права на запуск уже самому бинарнику
           chmod +x ./sanjuuni
-          
-          # Выводим информацию, что файл на месте
           ls -la ./sanjuuni
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
 
       - name: Download and convert
         env:
           YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
           set -e
-          
-          # Создаем файл cookies.txt из секрета
           printf '%s' "$YT_COOKIES" > cookies.txt
           
+          YTDLP_OPTS="--cookies cookies.txt --impersonate firefox --user-agent \"Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0\""
+
           if [ "${{ github.event.inputs.mode }}" == "music" ]; then
-            yt-dlp --cookies cookies.txt -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
+            eval yt-dlp $YTDLP_OPTS -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
             ./sanjuuni -i temp.mp3 -o output.dfpwm --dfpwm
           else
-            yt-dlp --cookies cookies.txt -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/mp4" -o "temp.mp4" "${{ github.event.inputs.url }}"
+            eval yt-dlp $YTDLP_OPTS -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/mp4" -o "temp.mp4" "${{ github.event.inputs.url }}"
             if [ "${{ github.event.inputs.aspect }}" == "3x3" ]; then
               ./sanjuuni -i temp.mp4 -o output.32vid --32vid -w 61 -h 52
             else
