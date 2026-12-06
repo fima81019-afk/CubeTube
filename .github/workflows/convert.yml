@@ -30,8 +30,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg python3-pip wget build-essential libpoco-dev zlib1g-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libavdevice-dev libswresample-dev libavfilter-dev
-          pip install --upgrade yt-dlp
-
+          
+          # Устанавливаем сам yt-dlp и библиотеку для имперсонации
+          pip install --upgrade yt-dlp curl_cffi
+          
       - name: Build sanjuuni from local folder
         run: |
           ls -la .github/workflows/sanjuuni
