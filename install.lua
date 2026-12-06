@@ -36,7 +36,7 @@ for y = 1, 5 do
     term.setCursorPos(startX, startY + y - 1)
     term.blit(table.unpack(art[y]))
 end
-
+print("")
 print("Удачного пользования")
 print("CubeTube")
 sleep(2)

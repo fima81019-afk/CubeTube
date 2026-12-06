@@ -50,6 +50,7 @@ for y = 1, 5 do
     term.blit(table.unpack(art[y]))
 end
 
+print("")
 print("Удачи!")
 sleep(2)
 
