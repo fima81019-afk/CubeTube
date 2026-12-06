@@ -55,28 +55,29 @@ jobs:
         run: |
           set -e
           
-          # 1. Очищаем секрет от любых пробелов, табов и переносов строк (tr -d ' \n\r\t')
           CLEAN_B64=$(echo "$YT_COOKIES_B64" | tr -d ' \n\r\t')
+          echo "Длина секрета: ${#CLEAN_B64}"
           
-          echo "Длина секрета после очистки: ${#CLEAN_B64} символов"
-          echo "Начало секрета: ${CLEAN_B64:0:50}"
-
-          if [ ${#CLEAN_B64} -eq 0 ]; then
-            echo "ОШИБКА: Секрет пуст!"
-            exit 1
-          fi
-
-          # 2. Декодируем Base64. Добавляем = в конце, если GitHub их обрезал
+          # Добавляем '=' на конце, если их не хватает (Base64 требует выравнивания)
           if [[ "${CLEAN_B64}" != *"="* ]]; then
              CLEAN_B64="${CLEAN_B64}=="
           fi
           
-          echo "$CLEAN_B64" | base64 -d > cookies.txt 2>/dev/null || echo "Предупреждение: Base64 декодировался с ошибками (возможно, не хватает символов)"
-
+          # Флаг -i позволяет игнорировать некорректные символы
+          echo "$CLEAN_B64" | base64 -d -i > cookies.txt || true
+          
+          # Если файл получился пустым или без заголовка, склеиваем его вручную
+          if ! grep -q "# Netscape HTTP Cookie File" cookies.txt; then
+            echo "Заголовок Netscape не найден, добавляем принудительно..."
+            # Создаем временный файл с заголовком и дописываем туда наши куки
+            echo "# Netscape HTTP Cookie File" > temp_cookies.txt
+            cat cookies.txt >> temp_cookies.txt
+            mv temp_cookies.txt cookies.txt
+          fi
+          
           echo "Первая строка cookies.txt:"
           head -n 1 cookies.txt
           
-          # 3. Флаги для скачивания
           YTDLP_OPTS="--cookies cookies.txt --impersonate firefox --user-agent \"Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0\" --remote-components ejs:github --downloader aria2c"
 
           if [ "${{ github.event.inputs.mode }}" == "music" ]; then
@@ -91,7 +92,7 @@ jobs:
             fi
           fi
           
-          ls -la output.* || (echo "ОШИБКА: Файл не создан!" && exit 1)
+          ls -la output.* || (echo "Output file was not created!" && exit 1)
           rm -f temp.* cookies.txt sanjuuni
 
       - name: Push to GitHub
