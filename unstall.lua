@@ -40,12 +40,10 @@ print("Удаление завершено!")
 sleep(1)
 shell.run("clear")
 
--- Вместо term.blit(art) пишем это:
-term.blit(art[1][1], art[1][2], art[1][3])
-term.blit(art[2][1], art[2][2], art[2][3])
-term.blit(art[3][1], art[3][2], art[3][3])
-term.blit(art[4][1], art[4][2], art[4][3])
-term.blit(art[5][1], art[5][2], art[5][3])
+for y = 1, #art do
+    term.setCursorPos(1, y)
+    term.blit(art[y][1], art[y][2], art[y][3])
+end
 
 print("")
 print("Удачи!")
