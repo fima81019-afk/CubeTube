@@ -31,6 +31,27 @@ jobs:
           sudo apt-get install -y ffmpeg python3-pip
           pip install --upgrade yt-dlp
 
+      - name: Build sanjuuni from local folder
+        run: |
+          # Заходим в папку с исходниками
+          cd .github/workflows/sanjuuni
+          
+          # Собираем
+          ./configure
+          make -j$(nproc)
+          
+          # Ищем исполняемый файл sanjuuni везде внутри папки и копируем в корень workspace
+          find . -type f -name "sanjuuni" -exec cp {} $GITHUB_WORKSPACE/sanjuuni \;
+          
+          # Возвращаемся в корень
+          cd $GITHUB_WORKSPACE
+          
+          # Даем права на запуск
+          chmod +x ./sanjuuni
+          
+          # Проверяем, что файл на месте
+          ls -la ./sanjuuni
+
       - name: Download and convert
         run: |
           set -e
