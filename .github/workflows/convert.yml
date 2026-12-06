@@ -21,7 +21,7 @@ permissions:
 jobs:
   convert:
     runs-on: ubuntu-latest
-    environment: cookies
+    environment: cookes
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
