@@ -22,7 +22,7 @@ print("Установка завершена!")
 sleep(2)
 clear
 
-paint(art)
+print(art)
 print("Удачного пользования")
 print("CubeTube")
 sleep(2)

@@ -6,25 +6,32 @@ local art = {
   { "\128\130\140\155\143\143\152\140\129\128", "000fff0000", "fff000ffff" },
 }
 
-print("Удаление play.lua")
+print("Удаление play.lua(1/3)")
 if fs.exists("play.lua") then
     fs.delete("play.lua")
 else
     print("play.lua нет на данном ПК")
 end
 
-print("Удаление gui.lua")
+print("Удаление gui.lua(2/3)")
 if fs.exists("gui.lua") then
     fs.delete("gui.lua")
 else
     print("gui.lua нет на данном ПК")
 end
 
+print("Удаление token.lua(3/3)")
+if fs.exists("token.lua") then
+    fs.delete("token.lua")
+else
+    print("token.lua нет на данном ПК")
+end
+
 print("Удаление завершено!")
 sleep(2)
 clear
 
-paint(art)
+print(art)
 print("Удачи!")
 sleep(2)
 
