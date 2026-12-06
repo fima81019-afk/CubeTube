@@ -53,15 +53,15 @@ jobs:
         run: |
           set -e
           
-          # Скачиваем файл (который загрузил наш ПК) напрямую из репозитория
-          # Это быстро, так как это просто raw-файл
+          # Скачиваем файл, который залил наш ПК
           curl -L -o input_file "${{ github.event.inputs.url }}"
           
-          if [ "${{ github.event.inputs.mode }}" == "music" ]; then
-            # Если музыка - конвертируем в dfpwm
+          if [ "${{ github.event.inputs.mode }}" == "image" ]; then
+            # Если это картинка, просто переименовываем её в output.image
+            mv input_file output.image
+          elif [ "${{ github.event.inputs.mode }}" == "music" ]; then
             ./sanjuuni -i input_file -o output.dfpwm --dfpwm
           else
-            # Если видео - конвертируем в 32vid без звука (-m)
             if [ "${{ github.event.inputs.aspect }}" == "3x3" ]; then
               ./sanjuuni -i input_file -o output.32vid --32vid -w 61 -h 52 -m
             else

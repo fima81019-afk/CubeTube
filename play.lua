@@ -10,10 +10,11 @@ local mode = args[1]
 local url = args[2]
 local aspect = args[3] or "4x3"
 
-if (mode ~= "video" and mode ~= "music") or not url then
+if (mode ~= "video" and mode ~= "music" and mode ~= "image") or not url then
   print("Использование:")
   print("  play video <ссылка> [3x3]")
   print("  play music <ссылка>")
+  print("  play image <имя_файла>")
   return
 end
 
@@ -34,12 +35,12 @@ end
 -- 2. Отправляем команду на GitHub (создаем Issue для ПК)
 print("Отправка ссылки на ПК (через GitHub)...")
 local body = textutils.serializeJSON({
-  title = "Задача на конвертацию",
+  title = "Task: " .. mode .. " " .. aspect,
   body = "URL: " .. url .. " | MODE: " .. mode .. " | ASPECT: " .. aspect,
   labels = {"convert"}
 })
 
-local res, err, errRes = http.post(ISSUE_URL, body, {
+local res, err = http.post(ISSUE_URL, body, {
   ["Authorization"] = "Bearer " .. TOKEN,
   ["Accept"] = "application/vnd.github+json",
   ["User-Agent"] = "ComputerCraft"
@@ -47,18 +48,15 @@ local res, err, errRes = http.post(ISSUE_URL, body, {
 
 if not res then
   print("Ошибка сети: " .. tostring(err))
-  if errRes then
-    print("Код: " .. errRes.getResponseCode())
-    print(errRes.readAll())
-    errRes.close()
-  end
   return
 end
 
-local code = res.getResponseCode()
-res.close()
+local code = 0
+pcall(function()
+  code = res.getResponseCode()
+  res.close()
+end)
 
--- Если код не 201, значит тикет не создался
 if code ~= 201 then
   print("Ошибка создания задачи! Код: " .. code)
   print("Проверьте токен (удалите token.txt чтобы ввести заново).")
@@ -118,7 +116,7 @@ local function drawScreen(isError, step1, step2, step3, step4)
   printCenter(step4, stepY + 6)
 end
 
-drawScreen(false, "Ожидание ПК...", "Скачивание видео...", "", "")
+drawScreen(false, "Ожидание ПК...", "Скачивание...", "", "")
 
 -- Ждем, пока ПК закончит и запустит Actions
 while true do
@@ -140,16 +138,16 @@ while true do
       
       if run.status == "completed" then
         if run.conclusion ~= "success" then
-          drawScreen(true, "[!] ОШИБКА КОНВЕРТАЦИИ", "Проверьте логи на GitHub", "Ссылка в терминале ПК", "")
+          drawScreen(true, "[!] ОШИБКА", "Проверьте логи на GitHub", "Ссылка в терминале ПК", "")
           sleep(3)
           if mon then term.redirect(oldTerm) end
           print("Ссылка на лог: " .. tostring(run.html_url))
           return
         end
-        drawScreen(false, "[✓] Скачивание ПК", "[✓] Загрузка", "[✓] Конвертация", "[✓] Готово!")
+        drawScreen(false, "[✓] ПК скачал", "[✓] Загрузка", "[✓] Конвертация", "[✓] Готово!")
         break
       elseif run.status == "in_progress" then
-        drawScreen(false, "[✓] Ожидание ПК", "[>] Конвертация на сервере" .. dotStr, "[ ] Ожидание файла", "")
+        drawScreen(false, "[✓] Ожидание ПК", "[>] Конвертация" .. dotStr, "[ ] Ожидание файла", "")
       else
         drawScreen(false, "[>] Ожидание ПК" .. dotStr, "", "", "")
       end
@@ -161,6 +159,25 @@ end
 sleep(1)
 
 -- 4. Воспроизведение
+if mode == "image" then
+  local image_file = "output.image"
+  if fs.exists(image_file) then fs.delete(image_file) end
+  print("Скачивание картинки...")
+  shell.run("wget", RAW_BASE .. "output.image?t=" .. os.epoch("utc"), image_file)
+  
+  if mon then
+    term.redirect(mon)
+    term.clear()
+    term.setCursorPos(1, 1)
+    -- Используем встроенный paint для просмотра (он может быть медленным для больших картинок, но с чего-то надо начать)
+    shell.run("paint", image_file)
+    term.redirect(oldTerm)
+  else
+    shell.run("paint", image_file)
+  end
+  return
+end
+
 if mode == "music" then
   local tmp = "output.dfpwm"
   if fs.exists(tmp) then fs.delete(tmp) end
