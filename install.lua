@@ -8,7 +8,7 @@ local art = {
   { "\128\130\140\155\143\143\152\140\129\128", "000fff0000", "fff000ffff" },
 }
 
-shell.run(clear)
+shell.run("clear")
 
 print("1/2 Скачивание play.lua...")
 shell.run("wget", github .. "play.lua", "play.lua")
