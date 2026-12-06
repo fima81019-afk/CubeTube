@@ -61,21 +61,26 @@ if code ~= 204 then
   return
 end
 
--- 3. Ждём готовности файла и рисуем дашборд
+-- 3. Дашборд
 local mon = peripheral.find("monitor")
-local targetTerm = term
-local oldTerm = nil
+local oldTerm = term.current()
 
 if mon then
   mon.setTextScale(0.5)
-  mon.setBackgroundColor(colors.black)
-  local oldTerm = term.redirect(mon)
-  targetTerm = mon
+  term.redirect(mon)
 end
 
 local dots = 0
 
-local function drawDashboard(step1, step2, step3, step4)
+local function drawScreen(isError, step1, step2, step3, step4)
+  if isError then
+    term.setBackgroundColor(colors.red)
+    term.setTextColor(colors.white)
+  else
+    term.setBackgroundColor(colors.black)
+    term.setTextColor(colors.white)
+  end
+  
   term.clear()
   local w, h = term.getSize()
 
@@ -98,7 +103,6 @@ local function drawDashboard(step1, step2, step3, step4)
     term.blit(table.unpack(art[y]))
   end
 
-  -- Рисуем текст под печенькой
   local stepY = startY + cookieH + 2
   local function printCenter(text, y)
     term.setCursorPos(math.floor((w - #text) / 2) + 1, y)
@@ -111,7 +115,7 @@ local function drawDashboard(step1, step2, step3, step4)
   printCenter(step4, stepY + 6)
 end
 
-drawDashboard("Отправка на GitHub...", "Ожидание...", "", "")
+drawScreen(false, "Отправка на GitHub...", "Ожидание...", "", "")
 
 while true do
   local r = http.get(RUNS_URL, {
@@ -132,17 +136,20 @@ while true do
       
       if run.status == "completed" then
         if run.conclusion ~= "success" then
-          drawDashboard("[✓] Отправка на GitHub", "[!] ОШИБКА КОНВЕРТАЦИИ", "Проверьте логи на GitHub", "")
-          sleep(5)
+          -- ТУТ ВКЛЮЧАЕТСЯ КРАСНЫЙ ЭКРАН
+          drawScreen(true, "[!] ОШИБКА КОНВЕРТАЦИИ", "Проверьте логи на GitHub", "Ссылка в терминале ПК", "")
+          sleep(3)
+          -- Возвращаем терминал и печатаем ссылку на лог в чат игры
           if mon then term.redirect(oldTerm) end
+          print("Ссылка на лог: " .. tostring(run.html_url))
           return
         end
-        drawDashboard("[✓] Отправка на GitHub", "[✓] Скачивание", "[✓] Конвертация", "[✓] Готово!")
+        drawScreen(false, "[✓] Отправка на GitHub", "[✓] Скачивание", "[✓] Конвертация", "[✓] Готово!")
         break
       elseif run.status == "in_progress" then
-        drawDashboard("[✓] Отправка на GitHub", "[>] Скачивание и конвертация" .. dotStr, "[ ] Ожидание файла", "")
+        drawScreen(false, "[✓] Отправка на GitHub", "[>] Скачивание и конвертация" .. dotStr, "[ ] Ожидание файла", "")
       else
-        drawDashboard("[✓] Отправка на GitHub", "[ ] В очереди" .. dotStr, "", "")
+        drawScreen(false, "[✓] Отправка на GitHub", "[ ] В очереди" .. dotStr, "", "")
       end
     end
   end
@@ -156,7 +163,7 @@ if mode == "music" then
   local tmp = "output.dfpwm"
   if fs.exists(tmp) then fs.delete(tmp) end
   shell.run("wget", RAW_BASE .. "output.dfpwm?t=" .. os.epoch("utc"), tmp)
-  if mon then term.redirect(oldTerm) end -- Возвращаем терминал
+  if mon then term.redirect(oldTerm) end
   shell.run("speaker", "play", tmp)
   return
 end
@@ -173,12 +180,11 @@ if fs.exists(VIDEO_FILE) then fs.delete(VIDEO_FILE) end
 shell.run("wget", RAW_BASE .. "output.32vid?t=" .. os.epoch("utc"), VIDEO_FILE)
 
 if mon then
-  -- Возвращаем вывод на монитор
   term.redirect(mon) 
+  term.setBackgroundColor(colors.black)
+  term.setTextColor(colors.white)
   term.clear()
   term.setCursorPos(1, 1)
-  
-  -- Запускаем плеер на мониторе (32vid-player-mini умеет сам растягиваться)
   shell.run(PLAYER_FILE, VIDEO_FILE)
 else
   shell.run(PLAYER_FILE, VIDEO_FILE)
