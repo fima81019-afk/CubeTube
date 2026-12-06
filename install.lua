@@ -1,12 +1,11 @@
-local github = "https://raw.githubusercontent.com/fima81019-afk/CubeTube/main/"
+local github = "https://raw.githack.com/fima81019-afk/CubeTube/main/"
 
 local art = {
-  -- Рамка и заливка (красный фон, белый треугольник)
-  { "\128\128\128\128\128\128\128\128\128\128\128", "fffffffffff", "ccccccccccc" }, -- Верхняя рамка
-  { "\128\128\128\128\128\128\128\128\128\128\128", "fffffffffff", "ccccccccccc" }, -- Верх пустоты
-  { "\128\128\128\128\128\128\128\128\128\128\128", "ffffff0ffff", "ccccccccccc" }, -- Центр (носик треугольника)
-  { "\128\128\128\128\128\128\128\128\128\128\128", "fffffffffff", "ccccccccccc" }, -- Низ пустоты
-  { "\128\128\128\128\128\128\128\128\128\128\128", "fffffffffff", "ccccccccccc" }, -- Нижняя рамка
+  { "\128\128\128\128\128\128\128\128\128\128\128\128", "eeeeeeeeeeee", "eeeeeeeeeeee" },
+  { "\128\128\128\128\128\128\128\128\128\128\128\128", "eeeee0000eee", "eeeee0000eee" }, 
+  { "\128\128\128\128\128\128\128\128\128\128\128\128", "eee000000eee", "eee000000eee" }, 
+  { "\128\128\128\128\128\128\128\128\128\128\128\128", "eeeee0000eee", "eeeee0000eee" }, 
+  { "\128\128\128\128\128\128\128\128\128\128\128\128", "eeeeeeeeeeee", "eeeeeeeeeeee" },
 }
 
 shell.run("clear")
@@ -23,15 +22,33 @@ sleep(1)
 
 shell.run("clear")
 
-for y = 1, #art do
-    term.setCursorPos(1, y)
+-- Центрируем логотип
+local w, h = term.getSize()
+local logoW = 12
+local logoH = #art
+
+local startX = math.floor((w - logoW) / 2) + 1
+local startY = math.floor((h - logoH) / 2) - 1 -- Чуть выше центра, чтобы текст влез
+
+-- Рисуем логотип
+for y = 1, logoH do
+    term.setCursorPos(startX, startY + y - 1)
     term.blit(art[y][1], art[y][2], art[y][3])
 end
 
--- Текст под печенькой
-print("")
-print("Удачного пользования")
-print("CubeTube")
+-- Текст под логотипом
+local text1 = "Удачного пользования"
+local text2 = "CubeTube"
+
+term.setCursorPos(math.floor((w - #text1) / 2) + 1, startY + logoH + 2)
+term.write(text1)
+
+term.setCursorPos(math.floor((w - #text2) / 2) + 1, startY + logoH + 3)
+term.write(text2)
+
+-- Прячем курсор, чтобы не было мигающей палки
+term.setCursorPos(1, h)
+term.setCursorBlink(false)
 
 sleep(3)
 shell.run("clear")

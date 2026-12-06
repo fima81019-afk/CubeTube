@@ -1,58 +1,95 @@
+-- Ссылка для скачивания (не понадобится при удалении, но пусть будет)
+local github = "https://raw.githack.com/fima81019-afk/CubeTube/main/"
+
+-- Логотип (сделаем его синим для удаления)
 local art = {
-  -- Рамка и заливка (красный фон, белый треугольник)
-  { "\128\128\128\128\128\128\128\128\128\128\128", "fffffffffff", "ccccccccccc" }, -- Верхняя рамка
-  { "\128\128\128\128\128\128\128\128\128\128\128", "fffffffffff", "ccccccccccc" }, -- Верх пустоты
-  { "\128\128\128\128\128\128\128\128\128\128\128", "ffffff0ffff", "ccccccccccc" }, -- Центр (носик треугольника)
-  { "\128\128\128\128\128\128\128\128\128\128\128", "fffffffffff", "ccccccccccc" }, -- Низ пустоты
-  { "\128\128\128\128\128\128\128\128\128\128\128", "fffffffffff", "ccccccccccc" }, -- Нижняя рамка
+  { "\128\128\128\128\128\128\128\128\128\128\128\128", "bbbbbbbbbbbb", "bbbbbbbbbbbb" },
+  { "\128\128\128\128\128\128\128\128\128\128\128\128", "bbbbb0000bbb", "bbbbb0000bbb" }, 
+  { "\128\128\128\128\128\128\128\128\128\128\128\128", "bbb000000bbb", "bbb000000bbb" }, 
+  { "\128\128\128\128\128\128\128\128\128\128\128\128", "bbbbb0000bbb", "bbbbb0000bbb" }, 
+  { "\128\128\128\128\128\128\128\128\128\128\128\128", "bbbbbbbbbbbb", "bbbbbbbbbbbb" },
 }
 
 shell.run("clear")
 
-print("Удаление play.lua(1/3)")
-if fs.exists("play.lua") then
-    fs.delete("play.lua")
-else
-    print("play.lua нет на данном ПК")
-end
+-- Центрируем логотип
+local w, h = term.getSize()
+local logoW = 12
+local logoH = #art
 
-print("Удаление gui.lua(2/3)")
-if fs.exists("gui.lua") then
-    fs.delete("gui.lua")
-else
-    print("gui.lua нет на данном ПК")
-end
+local startX = math.floor((w - logoW) / 2) + 1
+local startY = math.floor((h - logoH) / 2) - 1
 
-write("Удалить токен? (Y/n): ")
-local answer = read()
--- Если нажали Enter (пусто) или Y/y, то удаляем
-if answer == "" or answer == "y" or answer == "Y" then
-    if fs.exists("token.txt") then
-        fs.delete("token.txt")
-        print("Токен удален.")
-    else
-        print("token.txt нет на данном ПК")
-    end
-else
-    print("Токен оставлен.")
-end
-
-print("Удаление завершено!")
-sleep(1)
-shell.run("clear")
-
-for y = 1, #art do
-    term.setCursorPos(1, y)
+-- Рисуем логотип
+for y = 1, logoH do
+    term.setCursorPos(startX, startY + y - 1)
     term.blit(art[y][1], art[y][2], art[y][3])
 end
 
-print("")
-print("Удачи!")
+-- Текст под логотипом
+local text1 = "Удаление CubeTube..."
+local text2 = "Пожалуйста, подождите"
+
+term.setCursorPos(math.floor((w - #text1) / 2) + 1, startY + logoH + 2)
+term.write(text1)
+
+term.setCursorPos(math.floor((w - #text2) / 2) + 1, startY + logoH + 3)
+term.write(text2)
+
+-- Прячем курсор
+term.setCursorPos(1, h)
+term.setCursorBlink(false)
+
 sleep(2)
 
+-- --- ПРОЦЕСС УДАЛЕНИЯ ---
+shell.run("clear")
+print("Удаление файлов CubeTube...")
+sleep(1)
+
+local filesToDelete = {
+    "play.lua",
+    "gui.lua",
+    "startup",
+    "status.txt",
+    "config.txt"
+}
+
+for _, file in ipairs(filesToDelete) do
+    if fs.exists(file) then
+        fs.delete(file)
+        print("Удален: " .. file)
+        sleep(0.5)
+    end
+end
+
+-- Удаление папок (если вдруг есть)
+local dirsToDelete = {
+    "videos",
+    "music",
+    "images",
+    "temp"
+}
+
+for _, dir in ipairs(dirsToDelete) do
+    if fs.exists(dir) and fs.isDir(dir) then
+        fs.delete(dir)
+        print("Удалена папка: " .. dir)
+        sleep(0.5)
+    end
+end
+
+sleep(1)
 shell.run("clear")
 
+-- Финальный экран
+print("CubeTube успешно удален!")
+print("Спасибо за использование!")
+sleep(3)
 
-if fs.exists("unstall.lua") then
-    fs.delete("unstall.lua")
+-- Самоуничтожение
+if fs.exists("uninstall.lua") then
+    fs.delete("uninstall.lua")
 end
+
+shell.run("clear")
