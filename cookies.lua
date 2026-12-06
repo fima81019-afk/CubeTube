@@ -6,6 +6,8 @@ local art = {
   { "\128\130\140\155\143\143\152\140\129\128", "000fff0000", "fff000ffff" },
 }
 
+term.clear()
+term.setCursorPos(1, 1)
 
 for y = 1, #art do
     term.setCursorPos(1, y)
