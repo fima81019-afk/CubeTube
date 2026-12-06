@@ -21,7 +21,6 @@ permissions:
 jobs:
   convert:
     runs-on: ubuntu-latest
-    environment: cookes
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -29,11 +28,9 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg python3-pip wget build-essential libpoco-dev zlib1g-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libavdevice-dev libswresample-dev libavfilter-dev
-          
-          # Устанавливаем сам yt-dlp и библиотеку для имперсонации
+          sudo apt-get install -y ffmpeg python3-pip wget build-essential libpoco-dev zlib1g-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libavdevice-dev libswresample-dev libavfilter-dev aria2
           pip install --upgrade yt-dlp curl_cffi
-          
+
       - name: Build sanjuuni from local folder
         run: |
           ls -la .github/workflows/sanjuuni
@@ -58,24 +55,18 @@ jobs:
         run: |
           set -e
           
-          # 1. ПРОВЕРКА: выводим первые 50 символов из секрета
           echo "Начало секрета: ${YT_COOKIES_B64:0:50}"
-          
-          # Если там пусто или это HTML, мы сразу это увидим
           if [[ "${YT_COOKIES_B64}" != IyBOZXRzY2FwZSBIVFRQIENvb2tpZSBGaWxl* ]]; then
             echo "ОШИБКА: Секрет не является Base64-строкой от Netscape cookie файла!"
-            echo "Убедись, что ты закодировал файл именно через PowerShell в base64."
             exit 1
           fi
 
-          # 2. Раскодируем (используем --ignore-garbage на случай лишних пробелов)
           echo "$YT_COOKIES_B64" | base64 -d --ignore-garbage > cookies.txt
-          
           echo "Первая строка cookies.txt:"
           head -n 1 cookies.txt
           
-          # 3. Флаги для маскировки
-          YTDLP_OPTS="--cookies cookies.txt --impersonate firefox --user-agent \"Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0\" --remote-components ejs:github"
+          YTDLP_OPTS="--cookies cookies.txt --impersonate firefox --user-agent \"Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0\" --remote-components ejs:github --downloader aria2c"
+
           if [ "${{ github.event.inputs.mode }}" == "music" ]; then
             eval yt-dlp $YTDLP_OPTS -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
             ./sanjuuni -i temp.mp3 -o output.dfpwm --dfpwm
