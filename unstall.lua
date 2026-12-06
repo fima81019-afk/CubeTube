@@ -22,11 +22,18 @@ else
     print("gui.lua нет на данном ПК")
 end
 
-print("Удаление token.lua(3/3)")
-if fs.exists("token.lua") then
-    fs.delete("token.lua")
+write("Удалить токен? (Y/n): ")
+local answer = read()
+-- Если нажали Enter (пусто) или Y/y, то удаляем
+if answer == "" or answer == "y" or answer == "Y" then
+    if fs.exists("token.txt") then
+        fs.delete("token.txt")
+        print("Токен удален.")
+    else
+        print("token.txt нет на данном ПК")
+    end
 else
-    print("token.lua нет на данном ПК")
+    print("Токен оставлен.")
 end
 
 print("Удаление завершено!")
