@@ -41,6 +41,9 @@ jobs:
           # ВЫДАЕМ ПРАВА на выполнение скрипту configure
           chmod +x configure
           
+          # ПРИМЕНЯЕМ ПАТЧ: заменяем устаревшую функцию на актуальную для FFmpeg 7
+          sed -i 's/swr_alloc_set_opts/swr_alloc_set_opts2/g' configure
+          
           # Запускаем конфигурацию
           ./configure
           
