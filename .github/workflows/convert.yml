@@ -28,36 +28,25 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg python3-pip
+          sudo apt-get install -y ffmpeg python3-pip wget build-essential libpoco-dev zlib1g-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libavdevice-dev libswresample-dev libavfilter-dev
           pip install --upgrade yt-dlp
 
       - name: Build sanjuuni from local folder
         run: |
-          # Заходим в папку с исходниками
           cd .github/workflows/sanjuuni
-          
-          # Собираем
           ./configure
           make -j$(nproc)
           
-          # Ищем исполняемый файл sanjuuni везде внутри папки и копируем в корень workspace
+          # Ищем бинарник везде внутри папки и копируем в корень workspace
           find . -type f -name "sanjuuni" -exec cp {} $GITHUB_WORKSPACE/sanjuuni \;
           
-          # Возвращаемся в корень
           cd $GITHUB_WORKSPACE
-          
-          # Даем права на запуск
           chmod +x ./sanjuuni
-          
-          # Проверяем, что файл на месте
           ls -la ./sanjuuni
 
       - name: Download and convert
         run: |
           set -e
-          
-          # Даем права на запуск скачанному из репо бинарнику
-          chmod +x ./sanjuuni
           
           if [ "${{ github.event.inputs.mode }}" == "music" ]; then
             yt-dlp -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
@@ -72,7 +61,7 @@ jobs:
           fi
           
           ls -la output.* || (echo "Output file was not created!" && exit 1)
-          rm -f temp.*
+          rm -f temp.* sanjuuni
 
       - name: Push to GitHub
         run: |
