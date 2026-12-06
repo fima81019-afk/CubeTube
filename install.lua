@@ -22,16 +22,14 @@ sleep(1)
 
 shell.run("clear")
 
--- Печенька в левом верхнем углу
 for y = 1, #art do
     term.setCursorPos(1, y)
     term.blit(art[y][1], art[y][2], art[y][3])
 end
 
 -- Текст под печенькой
-term.setCursorPos(1, #art + 2)
+print("")
 print("Удачного пользования")
-term.setCursorPos(1, #art + 3)
 print("CubeTube")
 
 sleep(3)

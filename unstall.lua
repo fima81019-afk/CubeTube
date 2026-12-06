@@ -22,15 +22,12 @@ sleep(1)
 
 shell.run("clear")
 
--- Отрисовка печеньки в левом верхнем углу
 for y = 1, #art do
-    term.setCursorPos(1, y) -- Жестко ставим курсор в начало каждой строки
+    term.setCursorPos(1, y)
     term.blit(art[y][1], art[y][2], art[y][3])
 end
 
--- Вывод текста под печенькой (с отступом в 1 символ, чтобы было красиво)
-local textY = #art + 1
-term.setCursorPos(2, textY)
+print("")
 print("Удачного пользования")
 
 term.setCursorPos(2, textY + 1)
