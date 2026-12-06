@@ -1,5 +1,6 @@
 local github = "https://raw.githack.com/fima81019-afk/CubeTube/main/"
 
+-- Синий логотип для удаления
 local art = {
   { "\128\128\128\128\128\128\128\128\128\128\128\128", "bbbbbbbbbbbb", "bbbbbbbbbbbb" },
   { "\128\128\128\128\128\128\128\128\128\128\128\128", "bbbbb0000bbb", "bbbbb0000bbb" }, 
@@ -39,28 +40,10 @@ sleep(2)
 -- --- ПРОЦЕСС УДАЛЕНИЯ ---
 shell.run("clear")
 
--- Проверка токена
-local keepToken = true
-if fs.exists("token.txt") then
-    print("Найден файл token.txt")
-    write("Оставить токен? [Y/n]: ")
-    
-    -- Читаем ввод пользователя
-    local input = read()
-    
-    -- Если ввели 'n' или 'N', то удаляем (то есть keepToken = false)
-    if input == "n" or input == "N" then
-        keepToken = false
-    end
-    print("") -- Пустая строка для красоты
-else
-    print("Файл token.txt не найден, пропускаем...")
-    sleep(1)
-end
-
 print("Удаление файлов CubeTube...")
 sleep(1)
 
+-- В этот список token.txt НЕ ВХОДИТ, поэтому он останется на месте
 local filesToDelete = {
     "play.lua",
     "gui.lua",
@@ -68,11 +51,6 @@ local filesToDelete = {
     "status.txt",
     "config.txt"
 }
-
--- Если пользователь решил НЕ оставлять токен, добавляем его в список на удаление
-if not keepToken then
-    table.insert(filesToDelete, "token.txt")
-end
 
 for _, file in ipairs(filesToDelete) do
     if fs.exists(file) then
@@ -102,6 +80,7 @@ sleep(1)
 shell.run("clear")
 
 print("CubeTube успешно удален!")
+print("Токен (token.txt) сохранен.")
 print("Спасибо за использование!")
 sleep(3)
 
