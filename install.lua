@@ -22,7 +22,7 @@ print("Установка завершена!")
 sleep(2)
 clear
 
-print(art)
+term.blit(art)
 print("Удачного пользования")
 print("CubeTube")
 sleep(2)

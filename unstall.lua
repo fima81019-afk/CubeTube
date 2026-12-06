@@ -31,7 +31,7 @@ print("Удаление завершено!")
 sleep(2)
 clear
 
-print(art)
+term.blit(art)
 print("Удачи!")
 sleep(2)
 
