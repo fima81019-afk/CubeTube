@@ -11,29 +11,25 @@ local url = args[2]
 local aspect = args[3] or "4x3"
 
 if (mode ~= "video" and mode ~= "music" and mode ~= "image") or not url then
-  print("Использование:")
   print("  play video <ссылка> [3x3]")
   print("  play music <ссылка>")
   print("  play image <имя_файла>")
   return
 end
 
--- 1. Читаем токен
 local TOKEN = ""
 if fs.exists("token.txt") then
   local f = fs.open("token.txt", "r")
   TOKEN = f.readAll():gsub("%s+", "")
   f.close()
 else
-  write("Введите токен GitHub (сохранится локально): ")
+  write("Введите токен GitHub: ")
   TOKEN = read("*")
   local f = fs.open("token.txt", "w")
   f.write(TOKEN)
   f.close()
 end
 
--- 2. Создаем Issue для ПК
-print("Отправка задачи на ПК (через GitHub)...")
 local body = textutils.serializeJSON({
   title = "Task: " .. mode .. " " .. aspect,
   body = "URL: " .. url .. " | MODE: " .. mode .. " | ASPECT: " .. aspect,
@@ -50,19 +46,9 @@ if not res then
   print("Ошибка сети: " .. tostring(err))
   return
 end
-
 local code = 0
-pcall(function()
-  code = res.getResponseCode()
-  res.close()
-end)
+pcall(function() code = res.getResponseCode(); res.close() end)
 
-if code ~= 201 then
-  print("Ошибка создания задачи! Код: " .. code)
-  return
-end
-
--- Получаем номер созданного Issue (самый свежий)
 local issue_number = 0
 local r_issue = http.get(ISSUE_URL .. "?state=open&labels=convert", {
   ["Authorization"] = "Bearer " .. TOKEN,
@@ -71,12 +57,9 @@ local r_issue = http.get(ISSUE_URL .. "?state=open&labels=convert", {
 if r_issue then
   local issues = textutils.unserializeJSON(r_issue.readAll())
   r_issue.close()
-  if issues and #issues > 0 then
-    issue_number = issues[1].number
-  end
+  if issues and #issues > 0 then issue_number = issues[1].number end
 end
 
--- 3. Дашборд
 local mon = peripheral.find("monitor")
 local oldTerm = term.current()
 
@@ -127,8 +110,9 @@ end
 drawScreen(false, "Ожидание ПК...", "Скачивание...", "", "")
 
 local pc_ready = false
+local is_error = false
 
-while true do
+while not is_error do
   local r = http.get(RUNS_URL, {
     ["Authorization"] = "Bearer " .. TOKEN,
     ["Accept"] = "application/vnd.github+json",
@@ -145,7 +129,6 @@ while true do
     local dotStr = string.rep(".", dots)
     
     if not pc_ready then
-      -- Ждем комментарий от ПК
       local r_comments = http.get(ISSUE_URL .. "/" .. issue_number .. "/comments", {
         ["Authorization"] = "Bearer " .. TOKEN,
         ["User-Agent"] = "ComputerCraft"
@@ -159,27 +142,26 @@ while true do
               pc_ready = true
               break
             elseif string.find(c.body, "STATUS: ERROR") then
-              drawScreen(true, "[!] ОШИБКА НА ПК", "Проверьте лог bridge.py", "", "")
-              sleep(5)
-              if mon then term.redirect(oldTerm) end
-              return
+              drawScreen(true, "[!] ОШИБКА НА ПК", "Проверьте лог bridge.py", "Нажмите Enter", "")
+              is_error = true
+              break
             end
           end
         end
       end
-      drawScreen(false, "[>] ПК скачивает" .. dotStr, "[ ] Загрузка на сервер", "", "")
+      if not is_error then
+        drawScreen(false, "[>] ПК скачивает" .. dotStr, "[ ] Загрузка на сервер", "", "")
+      end
     else
-      -- ПК закончил, ждем GitHub Actions
       if run then
         if run.status == "completed" then
           if run.conclusion ~= "success" then
-            drawScreen(true, "[!] ОШИБКА КОНВЕРТАЦИИ", "Проверьте логи Actions", "", "")
-            sleep(3)
-            if mon then term.redirect(oldTerm) end
-            return
+            drawScreen(true, "[!] ОШИБКА КОНВЕРТАЦИИ", "Проверьте логи на GitHub", "Нажмите Enter", "")
+            is_error = true
+          else
+            drawScreen(false, "[✓] ПК скачал", "[✓] Загрузка", "[✓] Конвертация", "[✓] Готово!")
+            break
           end
-          drawScreen(false, "[✓] ПК скачал", "[✓] Загрузка", "[✓] Конвертация", "[✓] Готово!")
-          break
         elseif run.status == "in_progress" then
           drawScreen(false, "[✓] ПК скачал", "[>] Конвертация" .. dotStr, "", "")
         else
@@ -191,23 +173,20 @@ while true do
   sleep(5)
 end
 
+if is_error then
+  if mon then term.redirect(oldTerm) end
+  print("Произошла ошибка. Подробности в логах GitHub или bridge.py.")
+  return
+end
+
 sleep(1)
 
--- 4. Воспроизведение
 if mode == "image" then
   local image_file = "output.image"
   if fs.exists(image_file) then fs.delete(image_file) end
   shell.run("wget", RAW_BASE .. "output.image?t=" .. os.epoch("utc"), image_file)
-  
-  if mon then
-    term.redirect(mon)
-    term.clear()
-    term.setCursorPos(1, 1)
-    shell.run("paint", image_file)
-    term.redirect(oldTerm)
-  else
-    shell.run("paint", image_file)
-  end
+  if mon then term.redirect(mon); term.clear(); term.setCursorPos(1, 1); shell.run("paint", image_file); term.redirect(oldTerm)
+  else shell.run("paint", image_file) end
   return
 end
 
@@ -220,7 +199,6 @@ if mode == "music" then
   return
 end
 
--- Видео
 local PLAYER_FILE = "32vid-player-mini.lua"
 local VIDEO_FILE = "output.32vid"
 
