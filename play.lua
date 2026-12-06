@@ -85,12 +85,17 @@ local function drawScreen(isError, step1, step2, step3, step4)
   local w, h = term.getSize()
 
   -- Рисуем печеньку
+  -- В масках (второй и третий аргументы) 0 - это черный фон, 
+  -- поэтому для ошибки мы меняем 0 на 4 (красный) и f на c (светло-красный)
+  local bgColor = isError and "4" or "0"
+  local lightColor = isError and "c" or "f"
+  
   local art = {
-    { "\128\159\140\134\131\131\137\140\144\128", "0f00000000", "f0ffffffff" },
-    { "\151\129\159\128\129\144\130\159\130\148", "f0f0000f00", "0f0ffff0ff" },
-    { "\149\128\128\136\128\128\136\128\128\149", "000000000f", "fffffffff0" },
-    { "\138\144\129\159\128\129\144\130\159\133", "000f0000f0", "fff0ffff0f" },
-    { "\128\130\140\155\143\143\152\140\129\128", "000fff0000", "fff000ffff" },
+    { "\128\159\140\134\131\131\137\140\144\128", bgColor..lightColor.."00000000", lightColor.."0"..string.rep(lightColor, 8) },
+    { "\151\129\159\128\129\144\130\159\130\148", lightColor.."0"..lightColor.."0000"..lightColor.."00", "0"..lightColor.."0"..string.rep(lightColor, 6).."f" },
+    { "\149\128\128\136\128\128\136\128\128\149", "000000000"..lightColor, string.rep(lightColor, 9).."0" },
+    { "\138\144\129\159\128\129\144\130\159\133", "000"..lightColor.."0000"..lightColor.."0", lightColor..lightColor..lightColor.."0"..string.rep(lightColor, 6).."0"..lightColor },
+    { "\128\130\140\155\143\143\152\140\129\128", "000"..lightColor..lightColor..lightColor.."0000", lightColor..lightColor..lightColor.."000"..string.rep(lightColor, 4) },
   }
   
   local cookieW = 10

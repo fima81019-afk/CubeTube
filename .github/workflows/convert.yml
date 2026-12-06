@@ -55,20 +55,16 @@ jobs:
         run: |
           set -e
           
-          # Очищаем и выравниваем Base64
-          CLEAN_B64=$(echo -n "$YT_COOKIES_B64" | tr -d ' \n\r\t')
+          # 1. Очищаем строку от всего, кроме символов Base64
+          CLEAN_B64=$(echo "$YT_COOKIES_B64" | tr -cd 'A-Za-z0-9+/=')
+          
+          # 2. Выравниваем длину под кратность 4
           while [ $(( ${#CLEAN_B64} % 4 )) -ne 0 ]; do CLEAN_B64="${CLEAN_B64}="; done
           
-          # Декодируем (с флагом -i на всякий случай)
-          echo -n "$CLEAN_B64" | base64 -d -i > cookies.txt 2>/dev/null || true
+          # 3. Декодируем в файл
+          echo -n "$CLEAN_B64" | base64 -d -i > cookies.txt
           
-          if ! grep -q "# Netscape HTTP Cookie File" cookies.txt; then
-            echo "# Netscape HTTP Cookie File" > temp.txt
-            cat cookies.txt >> temp.txt
-            mv temp.txt cookies.txt
-          fi
-          
-          echo "Куки готовы. Начало файла:"
+          echo "Первая строка cookies.txt:"
           head -n 1 cookies.txt
           
           YTDLP_OPTS="--cookies cookies.txt --impersonate firefox --user-agent \"Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0\" --remote-components ejs:github --downloader aria2c"
@@ -77,7 +73,8 @@ jobs:
             eval yt-dlp $YTDLP_OPTS -x --audio-format mp3 -o "temp.mp3" "${{ github.event.inputs.url }}"
             ./sanjuuni -i temp.mp3 -o output.dfpwm --dfpwm
           else
-            eval yt-dlp $YTDLP_OPTS -f "bestvideo[height<=720][vcodec^=avc]+bestaudio[ext=m4a]/best[height<=720]" --merge-output-format mp4 -o "temp.mp4" "${{ github.event.inputs.url }}"            if [ "${{ github.event.inputs.aspect }}" == "3x3" ]; then
+            eval yt-dlp $YTDLP_OPTS -f "bestvideo[height<=720][vcodec^=avc]+bestaudio[ext=m4a]/best[height<=720]" --merge-output-format mp4 -o "temp.mp4" "${{ github.event.inputs.url }}"
+            if [ "${{ github.event.inputs.aspect }}" == "3x3" ]; then
               ./sanjuuni -i temp.mp4 -o output.32vid --32vid -w 61 -h 52
             else
               ./sanjuuni -i temp.mp4 -o output.32vid --32vid -w 82 -h 52
