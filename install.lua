@@ -24,7 +24,16 @@ print("Установка завершена!")
 sleep(2)
 clear
 
-term.blit(art)
+-- Вместо term.blit(art) напиши это:
+local w, h = term.getSize()
+local startX = math.floor((w - 10) / 2) + 1
+local startY = math.floor(h / 2) - 2
+
+for y = 1, 5 do
+    term.setCursorPos(startX, startY + y - 1)
+    term.blit(table.unpack(art[y]))
+end
+
 print("Удачного пользования")
 print("CubeTube")
 sleep(2)
