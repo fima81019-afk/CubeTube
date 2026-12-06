@@ -1,5 +1,6 @@
 -- === ПУБЛИЧНЫЕ НАСТРОЙКИ РЕПОЗИТОРИЯ ===
 local API_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/actions/workflows/convert.yml/dispatches"
+local ISSUE_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/issues"
 local RUNS_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/actions/runs?per_page=1"
 local RAW_BASE = "https://raw.githubusercontent.com/fima81019-afk/CubeTube/main/"
 -- ========================================
@@ -30,16 +31,15 @@ else
   f.close()
 end
 
--- 2. Отправляем команду на GitHub (создаем Issue)
+-- 2. Отправляем команду на GitHub (создаем Issue для ПК)
 print("Отправка ссылки на ПК (через GitHub)...")
-local issueUrl = "https://api.github.com/repos/fima81019-afk/CubeTube/issues"
 local body = textutils.serializeJSON({
   title = "Задача на конвертацию",
   body = "URL: " .. url .. " | MODE: " .. mode .. " | ASPECT: " .. aspect,
   labels = {"convert"}
 })
 
-local res, err = http.post(issueUrl, body, {
+local res, err, errRes = http.post(ISSUE_URL, body, {
   ["Authorization"] = "Bearer " .. TOKEN,
   ["Accept"] = "application/vnd.github+json",
   ["User-Agent"] = "ComputerCraft"
@@ -47,20 +47,25 @@ local res, err = http.post(issueUrl, body, {
 
 if not res then
   print("Ошибка сети: " .. tostring(err))
+  if errRes then
+    print("Код: " .. errRes.getResponseCode())
+    print(errRes.readAll())
+    errRes.close()
+  end
   return
 end
-res.close()
 
 local code = res.getResponseCode()
 res.close()
 
-if code ~= 204 then
-  print("Ошибка запуска! Код ответа: " .. code)
+-- Если код не 201, значит тикет не создался
+if code ~= 201 then
+  print("Ошибка создания задачи! Код: " .. code)
   print("Проверьте токен (удалите token.txt чтобы ввести заново).")
   return
 end
 
--- 3. Дашборд
+-- 3. Дашборд и ожидание
 local mon = peripheral.find("monitor")
 local oldTerm = term.current()
 
@@ -83,18 +88,12 @@ local function drawScreen(isError, step1, step2, step3, step4)
   term.clear()
   local w, h = term.getSize()
 
-  -- Рисуем печеньку
-  -- В масках (второй и третий аргументы) 0 - это черный фон, 
-  -- поэтому для ошибки мы меняем 0 на 4 (красный) и f на c (светло-красный)
-  local bgColor = isError and "4" or "0"
-  local lightColor = isError and "c" or "f"
-  
   local art = {
-    { "\128\159\140\134\131\131\137\140\144\128", bgColor..lightColor.."00000000", lightColor.."0"..string.rep(lightColor, 8) },
-    { "\151\129\159\128\129\144\130\159\130\148", lightColor.."0"..lightColor.."0000"..lightColor.."00", "0"..lightColor.."0"..string.rep(lightColor, 6).."f" },
-    { "\149\128\128\136\128\128\136\128\128\149", "000000000"..lightColor, string.rep(lightColor, 9).."0" },
-    { "\138\144\129\159\128\129\144\130\159\133", "000"..lightColor.."0000"..lightColor.."0", lightColor..lightColor..lightColor.."0"..string.rep(lightColor, 6).."0"..lightColor },
-    { "\128\130\140\155\143\143\152\140\129\128", "000"..lightColor..lightColor..lightColor.."0000", lightColor..lightColor..lightColor.."000"..string.rep(lightColor, 4) },
+    { "\128\159\140\134\131\131\137\140\144\128", "0f00000000", "f0ffffffff" },
+    { "\151\129\159\128\129\144\130\159\130\148", "f0f0000f00", "0f0ffff0ff" },
+    { "\149\128\128\136\128\128\136\128\128\149", "000000000f", "fffffffff0" },
+    { "\138\144\129\159\128\129\144\130\159\133", "000f0000f0", "fff0ffff0f" },
+    { "\128\130\140\155\143\143\152\140\129\128", "000fff0000", "fff000ffff" },
   }
   
   local cookieW = 10
@@ -119,8 +118,9 @@ local function drawScreen(isError, step1, step2, step3, step4)
   printCenter(step4, stepY + 6)
 end
 
-drawScreen(false, "Отправка на GitHub...", "Ожидание...", "", "")
+drawScreen(false, "Ожидание ПК...", "Скачивание видео...", "", "")
 
+-- Ждем, пока ПК закончит и запустит Actions
 while true do
   local r = http.get(RUNS_URL, {
     ["Authorization"] = "Bearer " .. TOKEN,
@@ -140,20 +140,18 @@ while true do
       
       if run.status == "completed" then
         if run.conclusion ~= "success" then
-          -- ТУТ ВКЛЮЧАЕТСЯ КРАСНЫЙ ЭКРАН
           drawScreen(true, "[!] ОШИБКА КОНВЕРТАЦИИ", "Проверьте логи на GitHub", "Ссылка в терминале ПК", "")
           sleep(3)
-          -- Возвращаем терминал и печатаем ссылку на лог в чат игры
           if mon then term.redirect(oldTerm) end
           print("Ссылка на лог: " .. tostring(run.html_url))
           return
         end
-        drawScreen(false, "[✓] Отправка на GitHub", "[✓] Скачивание", "[✓] Конвертация", "[✓] Готово!")
+        drawScreen(false, "[✓] Скачивание ПК", "[✓] Загрузка", "[✓] Конвертация", "[✓] Готово!")
         break
       elseif run.status == "in_progress" then
-        drawScreen(false, "[✓] Отправка на GitHub", "[>] Скачивание и конвертация" .. dotStr, "[ ] Ожидание файла", "")
+        drawScreen(false, "[✓] Ожидание ПК", "[>] Конвертация на сервере" .. dotStr, "[ ] Ожидание файла", "")
       else
-        drawScreen(false, "[✓] Отправка на GitHub", "[ ] В очереди" .. dotStr, "", "")
+        drawScreen(false, "[>] Ожидание ПК" .. dotStr, "", "", "")
       end
     end
   end
