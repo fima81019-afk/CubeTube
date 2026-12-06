@@ -33,15 +33,30 @@ jobs:
 
       - name: Build sanjuuni from local folder
         run: |
+          # Проверяем, что папка существует (на всякий случай)
+          ls -la .github/workflows/sanjuuni
+          
           cd .github/workflows/sanjuuni
+          
+          # ВЫДАЕМ ПРАВА на выполнение скрипту configure
+          chmod +x configure
+          
+          # Запускаем конфигурацию
           ./configure
+          
+          # Собираем
           make -j$(nproc)
           
-          # Ищем бинарник везде внутри папки и копируем в корень workspace
+          # Ищем собранный бинарник sanjuuni во всех вложенных папках и копируем его наверх
           find . -type f -name "sanjuuni" -exec cp {} $GITHUB_WORKSPACE/sanjuuni \;
           
+          # Возвращаемся в корень репозитория
           cd $GITHUB_WORKSPACE
+          
+          # Выдаем права на запуск уже самому бинарнику
           chmod +x ./sanjuuni
+          
+          # Выводим информацию, что файл на месте
           ls -la ./sanjuuni
 
       - name: Download and convert
