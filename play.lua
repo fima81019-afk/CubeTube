@@ -32,8 +32,8 @@ else
   f.close()
 end
 
--- 2. Отправляем команду на GitHub (создаем Issue для ПК)
-print("Отправка ссылки на ПК (через GitHub)...")
+-- 2. Создаем Issue для ПК
+print("Отправка задачи на ПК (через GitHub)...")
 local body = textutils.serializeJSON({
   title = "Task: " .. mode .. " " .. aspect,
   body = "URL: " .. url .. " | MODE: " .. mode .. " | ASPECT: " .. aspect,
@@ -59,11 +59,24 @@ end)
 
 if code ~= 201 then
   print("Ошибка создания задачи! Код: " .. code)
-  print("Проверьте токен (удалите token.txt чтобы ввести заново).")
   return
 end
 
--- 3. Дашборд и ожидание
+-- Получаем номер созданного Issue (самый свежий)
+local issue_number = 0
+local r_issue = http.get(ISSUE_URL .. "?state=open&labels=convert", {
+  ["Authorization"] = "Bearer " .. TOKEN,
+  ["User-Agent"] = "ComputerCraft"
+})
+if r_issue then
+  local issues = textutils.unserializeJSON(r_issue.readAll())
+  r_issue.close()
+  if issues and #issues > 0 then
+    issue_number = issues[1].number
+  end
+end
+
+-- 3. Дашборд
 local mon = peripheral.find("monitor")
 local oldTerm = term.current()
 
@@ -85,7 +98,6 @@ local function drawScreen(isError, step1, step2, step3, step4)
   
   term.clear()
   local w, h = term.getSize()
-
   local art = {
     { "\128\159\140\134\131\131\137\140\144\128", "0f00000000", "f0ffffffff" },
     { "\151\129\159\128\129\144\130\159\130\148", "f0f0000f00", "0f0ffff0ff" },
@@ -93,23 +105,19 @@ local function drawScreen(isError, step1, step2, step3, step4)
     { "\138\144\129\159\128\129\144\130\159\133", "000f0000f0", "fff0ffff0f" },
     { "\128\130\140\155\143\143\152\140\129\128", "000fff0000", "fff000ffff" },
   }
-  
   local cookieW = 10
   local cookieH = 5
   local startX = math.floor((w - cookieW) / 2) + 1
   local startY = math.floor(h / 3) - 2
-
   for y = 1, cookieH do
     term.setCursorPos(startX, startY + y - 1)
     term.blit(table.unpack(art[y]))
   end
-
   local stepY = startY + cookieH + 2
   local function printCenter(text, y)
     term.setCursorPos(math.floor((w - #text) / 2) + 1, y)
     term.write(text)
   end
-  
   printCenter(step1, stepY)
   printCenter(step2, stepY + 2)
   printCenter(step3, stepY + 4)
@@ -118,7 +126,8 @@ end
 
 drawScreen(false, "Ожидание ПК...", "Скачивание...", "", "")
 
--- Ждем, пока ПК закончит и запустит Actions
+local pc_ready = false
+
 while true do
   local r = http.get(RUNS_URL, {
     ["Authorization"] = "Bearer " .. TOKEN,
@@ -131,25 +140,51 @@ while true do
     r.close()
     local run = data and data.workflow_runs and data.workflow_runs[1]
     
-    if run then
-      dots = dots + 1
-      if dots > 3 then dots = 1 end
-      local dotStr = string.rep(".", dots)
-      
-      if run.status == "completed" then
-        if run.conclusion ~= "success" then
-          drawScreen(true, "[!] ОШИБКА", "Проверьте логи на GitHub", "Ссылка в терминале ПК", "")
-          sleep(3)
-          if mon then term.redirect(oldTerm) end
-          print("Ссылка на лог: " .. tostring(run.html_url))
-          return
+    dots = dots + 1
+    if dots > 3 then dots = 1 end
+    local dotStr = string.rep(".", dots)
+    
+    if not pc_ready then
+      -- Ждем комментарий от ПК
+      local r_comments = http.get(ISSUE_URL .. "/" .. issue_number .. "/comments", {
+        ["Authorization"] = "Bearer " .. TOKEN,
+        ["User-Agent"] = "ComputerCraft"
+      })
+      if r_comments then
+        local comments = textutils.unserializeJSON(r_comments.readAll())
+        r_comments.close()
+        if comments then
+          for _, c in ipairs(comments) do
+            if string.find(c.body, "STATUS: UPLOADED") then
+              pc_ready = true
+              break
+            elseif string.find(c.body, "STATUS: ERROR") then
+              drawScreen(true, "[!] ОШИБКА НА ПК", "Проверьте лог bridge.py", "", "")
+              sleep(5)
+              if mon then term.redirect(oldTerm) end
+              return
+            end
+          end
         end
-        drawScreen(false, "[✓] ПК скачал", "[✓] Загрузка", "[✓] Конвертация", "[✓] Готово!")
-        break
-      elseif run.status == "in_progress" then
-        drawScreen(false, "[✓] Ожидание ПК", "[>] Конвертация" .. dotStr, "[ ] Ожидание файла", "")
-      else
-        drawScreen(false, "[>] Ожидание ПК" .. dotStr, "", "", "")
+      end
+      drawScreen(false, "[>] ПК скачивает" .. dotStr, "[ ] Загрузка на сервер", "", "")
+    else
+      -- ПК закончил, ждем GitHub Actions
+      if run then
+        if run.status == "completed" then
+          if run.conclusion ~= "success" then
+            drawScreen(true, "[!] ОШИБКА КОНВЕРТАЦИИ", "Проверьте логи Actions", "", "")
+            sleep(3)
+            if mon then term.redirect(oldTerm) end
+            return
+          end
+          drawScreen(false, "[✓] ПК скачал", "[✓] Загрузка", "[✓] Конвертация", "[✓] Готово!")
+          break
+        elseif run.status == "in_progress" then
+          drawScreen(false, "[✓] ПК скачал", "[>] Конвертация" .. dotStr, "", "")
+        else
+          drawScreen(false, "[✓] ПК скачал", "[>] GitHub Actions" .. dotStr, "", "")
+        end
       end
     end
   end
@@ -162,14 +197,12 @@ sleep(1)
 if mode == "image" then
   local image_file = "output.image"
   if fs.exists(image_file) then fs.delete(image_file) end
-  print("Скачивание картинки...")
   shell.run("wget", RAW_BASE .. "output.image?t=" .. os.epoch("utc"), image_file)
   
   if mon then
     term.redirect(mon)
     term.clear()
     term.setCursorPos(1, 1)
-    -- Используем встроенный paint для просмотра (он может быть медленным для больших картинок, но с чего-то надо начать)
     shell.run("paint", image_file)
     term.redirect(oldTerm)
   else
