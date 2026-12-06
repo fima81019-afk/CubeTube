@@ -13,16 +13,16 @@ shell.run("clear")
 print("1/2 Скачивание play.lua...")
 shell.run("wget", github .. "play.lua", "play.lua")
 sleep(1)
-clear
+shell.run("clear")
 
 print("2/2 Скачивание gui.lua...")
 shell.run("wget", github .. "gui.lua", "gui.lua")
 sleep(1)
-clear
+shell.run("clear")
 
 print("Установка завершена!")
 sleep(2)
-clear
+shell.run("clear")
 
 -- Вместо term.blit(art) напиши это:
 local w, h = term.getSize()
