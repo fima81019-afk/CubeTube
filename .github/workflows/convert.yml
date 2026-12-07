@@ -29,9 +29,12 @@ jobs:
       - name: Build sanjuuni from local folder
         run: |
           cd .github/workflows/sanjuuni
-          chmod +x configure  # <--- ДАЕМ ПРАВА НА ЗАПУСК
-          sed -i 's/swr_alloc_set_opts/swr_alloc_set_opts2/g' configure
-          ./configure
+          # Удаляем \r (возврат каретки Windows)
+          sed -i 's/\r$//' configure
+          # Даем права
+          chmod +x configure
+          # Пытаемся запустить через sh
+          sh ./configure
           make -j$(nproc)
           cp sanjuuni ../../../sanjuuni
           cd ../../..
