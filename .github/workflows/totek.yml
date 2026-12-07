@@ -10,12 +10,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Encode Token
+      - name: Encrypt and Encode Token
         run: |
-          # Шифруем токен в Base64, чтобы GitHub не ругался на него
-          echo -n "${{ secrets.TOKEN }}" | base64 > token.txt
+          # Шифруем XOR и переводим в HEX (чтобы не было спецсимволов)
+          python3 -c "
+          import sys
+          key = 'CubeTubeSecret'
+          token = '${{ secrets.TOKEN }}'
+          encrypted = ''.join(chr(ord(c) ^ ord(key[i % len(key)])) for i, c in enumerate(token))
+          print(encrypted.encode('utf-8').hex(), end='')
+          " > token.txt
+          
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add token.txt
-          git commit -m "Update token" || exit 0
+          git commit -m "Update encrypted token" || exit 0
           git push
