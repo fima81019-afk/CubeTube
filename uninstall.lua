@@ -18,10 +18,12 @@ end
 term.setCursorPos(1, h)
 term.setCursorBlink(false)
 sleep(2)
+
 shell.run("clear")
 
-local files = {"play.lua", "gui.lua", "token.txt", "startup"}
-for _, f in ipairs(files) do
+-- Удаление основных файлов
+local filesToDelete = {"play.lua", "gui.lua", "startup"}
+for _, f in ipairs(filesToDelete) do
     if fs.exists(f) then
         fs.delete(f)
         print("Удален: " .. f)
@@ -29,6 +31,24 @@ for _, f in ipairs(files) do
     end
 end
 
+-- Проверка и подтверждение удаления токена
+if fs.exists("token.txt") then
+    print("\nВнимание: Найден файл токена (token.txt).")
+    write("Удалить токен? [y/N]: ")
+    
+    local input = read()
+    
+    -- Если ввели 'y' или 'Y', удаляем. Иначе (в том числе если нажали Enter) — оставляем.
+    if input == "y" or input == "Y" then
+        fs.delete("token.txt")
+        print("Токен удален.")
+    else
+        print("Токен сохранен.")
+    end
+    sleep(1)
+end
+
+shell.run("clear")
 print("CubeTube полностью удален!")
 sleep(2)
 
