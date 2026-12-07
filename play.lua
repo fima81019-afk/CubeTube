@@ -10,11 +10,14 @@ local url = args[2]
 local aspect = args[3] or "4x3"
 
 if (mode ~= "video" and mode ~= "music" and mode ~= "image") or not url then
-  print("Использование: play video/music/image <ссылка>")
+  print("Использование:")
+  print("  play video <ссылка> [3x3]")
+  print("  play music <ссылка>")
+  print("  play image <имя_файла>")
   return
 end
 
--- 1. Читаем токен (он защищен от редактирования, но play.lua может его прочитать)
+-- 1. Читаем токен из файла
 local TOKEN = ""
 if fs.exists("token.txt") then
   local f = fs.open("token.txt", "r")
@@ -25,7 +28,7 @@ else
   return
 end
 
--- Дальше идет твой старый код
+-- 2. Функция записи статуса для GUI
 local function setStatus(s)
   local f = fs.open("status.txt", "w")
   f.write(s)
@@ -33,9 +36,13 @@ local function setStatus(s)
 end
 
 setStatus("WAIT_PC")
-if peripheral.find("monitor") then shell.run("bg", "gui.lua") end
 
--- Создаем Issue
+-- Запускаем GUI в отдельном процессе
+if peripheral.find("monitor") then
+  shell.run("bg", "gui.lua")
+end
+
+-- 3. Создаем Issue
 print("Отправка задачи на ПК (через GitHub)...")
 local body = textutils.serializeJSON({
   title = "Task: " .. mode .. " " .. aspect,
@@ -48,4 +55,20 @@ local res, err = http.post(ISSUE_URL, body, {
   ["Accept"] = "application/vnd.github+json",
   ["User-Agent"] = "ComputerCraft"
 })
--- ... дальше твой старый код проверки ...
+
+if not res then
+  print("Ошибка сети: " .. tostring(err))
+  setStatus("ERROR")
+  return
+end
+local code = 0
+pcall(function() code = res.getResponseCode(); res.close() end)
+
+if code ~= 201 then
+  print("Ошибка создания задачи! Код: " .. code)
+  setStatus("ERROR")
+  return
+end
+
+-- Дальше идет твой старый код ожидания ПК и GitHub (без изменений)
+-- ...

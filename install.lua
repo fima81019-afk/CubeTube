@@ -28,10 +28,7 @@ if token and token ~= "" then
     local f = fs.open("token.txt", "w")
     f.write(token)
     f.close()
-    
-    -- СТАВИМ ЗАЩИТУ! Теперь игроки не смогут открыть или изменить файл через edit
-    fs.setReadOnly("token.txt") 
-    print("\nТокен сохранен и защищен!")
+    print("\nТокен сохранен!")
 else
     print("\nТокен не введен. Плеер не будет работать.")
 end

@@ -23,10 +23,6 @@ shell.run("clear")
 local files = {"play.lua", "gui.lua", "token.txt", "startup"}
 for _, f in ipairs(files) do
     if fs.exists(f) then
-        -- СНИМАЕМ ЗАЩИТУ ПЕРЕД УДАЛЕНИЕМ
-        if fs.isReadOnly(f) then
-            fs.setReadOnly(f, false) 
-        end
         fs.delete(f)
         print("Удален: " .. f)
         sleep(0.5)
