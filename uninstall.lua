@@ -15,8 +15,12 @@ for y = 1, #art do
     term.setCursorPos(startX, startY + y - 1)
     term.blit(art[y][1], art[y][2], art[y][3])
 end
-print("Удаление CubeTube")
-
+print("")
+for y = 1, #art do
+    term.setCursorPos(startX, startY + y - 2)
+    term.blit("Удаление CubeTube")
+end
+print("")
 term.setCursorPos(1, h)
 term.setCursorBlink(false)
 sleep(5)
