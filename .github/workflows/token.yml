@@ -1,0 +1,24 @@
+name: Generate Token File
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.TOKEN }}
+
+      - name: Create token.txt
+        run: |
+          echo "${{ secrets.TOKEN }}" > token.txt
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add token.txt
+          git commit -m "Auto-update token.txt" || echo "No changes to commit"
+          git push
