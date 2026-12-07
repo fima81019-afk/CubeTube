@@ -14,14 +14,15 @@ local startY = math.floor((h - #art) / 2) - 1
 for y = 1, #art do
     term.setCursorPos(startX, startY + y - 1)
     term.blit(art[y][1], art[y][2], art[y][3])
+    print("Удаление Cubetube!")
 end
 
 term.setCursorPos(1, h)
 term.setCursorBlink(false)
-sleep(2)
+sleep(5)
 shell.run("clear")
 
-local files = {"play.lua", "gui.lua", "token.txt", "startup"}
+local files = {"play.lua", "gui.lua", "token.txt"}
 for _, f in ipairs(files) do
     if fs.exists(f) then
         fs.delete(f)
@@ -31,7 +32,8 @@ for _, f in ipairs(files) do
 end
 
 print("CubeTube полностью удален!")
-sleep(2)
+print("Спасибо за использование")
+sleep(5)
 
 if fs.exists("uninstall.lua") then
     fs.delete("uninstall.lua")
