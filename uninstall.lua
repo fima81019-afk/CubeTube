@@ -14,8 +14,8 @@ local startY = math.floor((h - #art) / 2) - 1
 for y = 1, #art do
     term.setCursorPos(startX, startY + y - 1)
     term.blit(art[y][1], art[y][2], art[y][3])
-    print("Удаление Cubetube!")
 end
+print("Удаление CubeTube")
 
 term.setCursorPos(1, h)
 term.setCursorBlink(false)
