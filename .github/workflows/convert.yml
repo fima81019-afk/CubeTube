@@ -50,8 +50,8 @@ jobs:
           curl -L -o input_file "${{ github.event.inputs.url }}"
           
           if [ "${{ github.event.inputs.mode }}" = "video" ]; then
-            # КОНВЕРТИРУЕМ В RGB (это чинит падение sanjuuni!)
-            ffmpeg -i input_file -vf "scale=82:52:force_original_aspect_ratio=decrease,pad=82:52:(ow-iw)/2:(oh-ih)/2" -pix_fmt rgb24 -an -c:v libx264 -preset fast -crf 23 input_fixed.mp4
+            # Конвертируем в RGB с кодеком libx264rgb
+            ffmpeg -i input_file -vf "scale=82:52:force_original_aspect_ratio=decrease,pad=82:52:(ow-iw)/2:(oh-ih)/2" -pix_fmt rgb24 -c:v libx264rgb -preset fast -crf 23 -an input_fixed.mp4
             mv input_fixed.mp4 input_file
             
             ./sanjuuni -i input_file -o output.32vid --32vid -w 82 -h 52 -m
