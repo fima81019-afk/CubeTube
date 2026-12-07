@@ -31,12 +31,14 @@ jobs:
       - name: Build sanjuuni from local folder
         run: |
           cd .github/workflows/sanjuuni
-          # Удаляем \r (возврат каретки Windows)
+          # 1. Чиним формат файла
           sed -i 's/\r$//' configure
-          # Даем права
+          # 2. Применяем патч для FFmpeg 7 (замена функции)
+          sed -i 's/swr_alloc_set_opts/swr_alloc_set_opts2/g' configure
+          # 3. Даем права и запускаем
           chmod +x configure
-          # Пытаемся запустить через sh
           sh ./configure
+          # 4. Собираем
           make -j$(nproc)
           cp sanjuuni ../../../sanjuuni
           cd ../../..
