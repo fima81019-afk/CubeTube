@@ -1,0 +1,49 @@
+name: Decrypt Token and Run Bridge
+
+on:
+  repository_dispatch:
+    types: [play_task]
+
+jobs:
+  decrypt_and_run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Decrypt Token
+        id: decrypt
+        env:
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+        run: |
+          python3 -c "
+          import base64, os
+          enc_b64 = '${{ github.event.client_payload.enc_token }}'
+          key = os.environ['SECRET_KEY']
+          
+          # Расшифровка
+          encrypted = base64.b64decode(enc_b64).decode('utf-8', errors='ignore')
+          token = ''.join(chr(ord(c) ^ ord(key[i % len(key)])) for i, c in enumerate(encrypted))
+          
+          # Сохраняем токен в файл для Python-скрипта
+          with open('real_token.txt', 'w') as f:
+              f.write(token)
+          print('Токен успешно расшифрован!')
+          "
+
+      - name: Run Bridge
+        env:
+          TOKEN: ${{ secrets.TOKEN }} # Настоящий токен, если нужен
+          MODE: ${{ github.event.client_payload.mode }}
+          URL: ${{ github.event.client_payload.url }}
+          ASPECT: ${{ github.event.client_payload.aspect }}
+        run: |
+          python bridge.py

@@ -36,7 +36,7 @@ print("3/3 Загрузка токена...")
 if fs.exists("token.txt") then
     fs.delete("token.txt")
 end
-shell.run("wget", github .. "token.txt", "token.txt")
+shell.run("wget", github .. "totek.txt", "totek.txt")
 sleep(1)
 
 shell.run("clear")
