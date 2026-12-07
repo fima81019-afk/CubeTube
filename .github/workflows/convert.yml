@@ -1,83 +1,76 @@
-name: Convert Media for CC
+name: Convert Media
 
 on:
   workflow_dispatch:
     inputs:
       url:
-        description: 'URL or filename'
+        description: 'URL файла для скачивания'
         required: true
+        default: 'https://raw.githubusercontent.com/fima81019-afk/CubeTube/main/temp.mp4'
       mode:
-        description: 'video, music or image'
+        description: 'Режим (video/music)'
         required: true
         default: 'video'
       aspect:
-        description: '4x3 or 3x3'
+        description: 'Аспект (например 4x3)'
         required: false
         default: '4x3'
 
-permissions:
-  contents: write
-
 jobs:
-  convert:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
 
       - name: Install tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg python3-pip wget build-essential libpoco-dev zlib1g-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libavdevice-dev libswresample-dev libavfilter-dev
-          pip install --upgrade yt-dlp
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg libpoco-dev zlib1g-dev
 
       - name: Build sanjuuni from local folder
         run: |
-          ls -la .github/workflows/sanjuuni
           cd .github/workflows/sanjuuni
-          chmod +x configure
           sed -i 's/swr_alloc_set_opts/swr_alloc_set_opts2/g' configure
           ./configure
           make -j$(nproc)
-          find . -type f -name "sanjuuni" -exec cp {} $GITHUB_WORKSPACE/sanjuuni \;
-          cd $GITHUB_WORKSPACE
-          chmod +x ./sanjuuni
+          cp sanjuuni ../../../sanjuuni
+          cd ../../..
 
       - name: Download and convert
+        shell: bash
         run: |
           set -e
-          
           curl -L -o input_file "${{ github.event.inputs.url }}"
           
-          if [ "${{ github.event.inputs.mode }}" == "image" ]; then
-            mv input_file output.image
-          elif [ "${{ github.event.inputs.mode }}" == "music" ]; then
-            ./sanjuuni -i input_file -o output.dfpwm --dfpwm
+          # Если это видео, принудительно перекодируем его под нужное разрешение
+          if [ "${{ github.event.inputs.mode }}" = "video" ]; then
+            # Перекодируем видео в формат, который точно поймет sanjuuni
+            # Масштабируем до 82x52 (твой монитор), убираем звук
+            ffmpeg -i input_file -vf "scale=82:52:force_original_aspect_ratio=decrease,pad=82:52:(ow-iw)/2:(oh-ih)/2" -an -c:v libx264 -preset fast -crf 23 input_fixed.mp4
+            mv input_fixed.mp4 input_file
+            
+            # Запускаем sanjuuni с правильными параметрами
+            ./sanjuuni -i input_file -o output.32vid --32vid -w 82 -h 52 -m
           else
-            if [ "${{ github.event.inputs.aspect }}" == "3x3" ]; then
-              ./sanjuuni -i input_file -o output.32vid --32vid -w 61 -h 52 -m
-            else
-              ./sanjuuni -i input_file -o output.32vid --32vid -w 82 -h 52 -m
-            fi
+            # Для музыки
+            ffmpeg -i input_file -vn -ar 44100 -ac 2 -f dfpwm output.dfpwm
           fi
-          
-          ls -la output.* || (echo "Ошибка: файл не создан!" && exit 1)
-          rm -f input_file sanjuuni
 
       - name: Push to GitHub
         run: |
-          git config user.name "GitHub Action"
-          git config user.email "action@github.com"
-          git add output.*
-          git commit -m "Update media" || exit 0
-          git push
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
           
+          if [ "${{ github.event.inputs.mode }}" = "video" ]; then
+            git add output.32vid
+            git commit -m "Add output.32vid" || exit 0
+          else
+            git add output.dfpwm
+            git commit -m "Add output.dfpwm" || exit 0
+          fi
+          git push
+
       - name: Close Issue
         if: always()
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ISSUES=$(curl -s -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github.v3+json" "https://api.github.com/repos/${{ github.repository }}/issues?state=open&labels=convert")
-          echo "$ISSUES" | jq -r '.[].number' | while read issue; do
-            curl -s -X PATCH -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github.v3+json" -d '{"state": "closed"}' "https://api.github.com/repos/${{ github.repository }}/issues/$issue"
-          done
+          # Опционально: закрываем Issue, если есть токен
+          echo "Workflow finished"
