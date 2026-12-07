@@ -17,15 +17,18 @@ if (mode ~= "video" and mode ~= "music" and mode ~= "image") or not url then
   return
 end
 
--- 1. Читаем токен из файла
+-- 1. Токен
 local TOKEN = ""
 if fs.exists("token.txt") then
   local f = fs.open("token.txt", "r")
   TOKEN = f.readAll():gsub("%s+", "")
   f.close()
 else
-  print("Ошибка: token.txt не найден! Переустановите CubeTube.")
-  return
+  write("Введите токен GitHub: ")
+  TOKEN = read("*")
+  local f = fs.open("token.txt", "w")
+  f.write(TOKEN)
+  f.close()
 end
 
 -- 2. Функция записи статуса для GUI
@@ -35,15 +38,15 @@ local function setStatus(s)
   f.close()
 end
 
-setStatus("WAIT_PC")
+setStatus("ОТПРАВКА ЗАДАЧИ...")
 
--- Запускаем GUI в отдельном процессе
 if peripheral.find("monitor") then
   shell.run("bg", "gui.lua")
 end
 
--- 3. Создаем Issue
 print("Отправка задачи на ПК (через GitHub)...")
+
+-- 3. Создаем Issue
 local body = textutils.serializeJSON({
   title = "Task: " .. mode .. " " .. aspect,
   body = "URL: " .. url .. " | MODE: " .. mode .. " | ASPECT: " .. aspect,
@@ -58,17 +61,156 @@ local res, err = http.post(ISSUE_URL, body, {
 
 if not res then
   print("Ошибка сети: " .. tostring(err))
-  setStatus("ERROR")
+  setStatus("ОШИБКА СЕТИ")
   return
 end
+
 local code = 0
 pcall(function() code = res.getResponseCode(); res.close() end)
-
 if code ~= 201 then
   print("Ошибка создания задачи! Код: " .. code)
-  setStatus("ERROR")
+  setStatus("ОШИБКА СОЗДАНИЯ")
   return
 end
 
--- Дальше идет твой старый код ожидания ПК и GitHub (без изменений)
--- ...
+-- Получаем номер Issue
+local issue_number = 0
+local r_issue = http.get(ISSUE_URL .. "?state=open&labels=convert", {
+  ["Authorization"] = "Bearer " .. TOKEN,
+  ["User-Agent"] = "ComputerCraft"
+})
+if r_issue then
+  local issues = textutils.unserializeJSON(r_issue.readAll())
+  r_issue.close()
+  if issues and #issues > 0 then issue_number = issues[1].number end
+end
+
+local start_time = os.time()
+local pc_ready = false
+local is_error = false
+
+-- 4. Ожидание ПК
+if mode == "image" then
+  setStatus("ОЖИДАНИЕ КАРТИНКИ...")
+else
+  setStatus("ПК СКАЧИВАЕТ ВИДЕО...")
+end
+
+while not pc_ready and not is_error do
+  local r_comments = http.get(ISSUE_URL .. "/" .. issue_number .. "/comments", {
+    ["Authorization"] = "Bearer " .. TOKEN,
+    ["User-Agent"] = "ComputerCraft"
+  })
+  if r_comments then
+    local comments = textutils.unserializeJSON(r_comments.readAll())
+    r_comments.close()
+    if comments then
+      for _, c in ipairs(comments) do
+        if string.find(c.body, "STATUS: UPLOADED") then pc_ready = true break
+        elseif string.find(c.body, "STATUS: ERROR") then is_error = true break end
+      end
+    end
+  end
+  sleep(3)
+end
+
+-- 5. Ожидание GitHub Actions (только для видео/музыки)
+if mode ~= "image" and not is_error then
+  setStatus("КОНВЕРТАЦИЯ НА GITHUB...")
+  local valid_run = nil
+  
+  while not is_error and not valid_run do
+    local r = http.get(RUNS_URL .. "?per_page=5", {
+      ["Authorization"] = "Bearer " .. TOKEN,
+      ["Accept"] = "application/vnd.github+json",
+      ["User-Agent"] = "ComputerCraft"
+    })
+    if r then
+      local data = textutils.unserializeJSON(r.readAll())
+      r.close()
+      local runs = data and data.workflow_runs
+      if runs then
+        for _, run in ipairs(runs) do
+          if run.created_at then
+            local year, month, day, hour, min, sec = run.created_at:match("(%d+)-(%d+)-(%d+)T(%d+):(%d+):(%d+)")
+            if year then
+              local run_time = os.time({year=tonumber(year), month=tonumber(month), day=tonumber(day), hour=tonumber(hour), min=tonumber(min), sec=tonumber(sec)})
+              if run_time >= start_time - 5 then valid_run = run break end
+            end
+          end
+        end
+      end
+    end
+    sleep(5)
+  end
+
+  while not is_error and valid_run do
+    local r = http.get(RUNS_URL .. "/" .. valid_run.id, {
+      ["Authorization"] = "Bearer " .. TOKEN,
+      ["Accept"] = "application/vnd.github+json",
+      ["User-Agent"] = "ComputerCraft"
+    })
+    if r then
+      local run = textutils.unserializeJSON(r.readAll())
+      r.close()
+      if run.status == "completed" then
+        if run.conclusion ~= "success" then is_error = true else break end
+      end
+    end
+    sleep(5)
+  end
+end
+
+-- 6. Обработка ошибок
+if is_error then
+  setStatus("ОШИБКА КОНВЕРТАЦИИ")
+  sleep(3)
+  return
+end
+
+-- 7. Скачивание готового файла
+setStatus("СКАЧИВАНИЕ В ИГРУ...")
+
+if mode == "image" then
+  if fs.exists("output.image") then fs.delete("output.image") end
+  shell.run("wget", RAW_BASE .. "output.image?t=" .. os.epoch("utc"), "output.image")
+elseif mode == "music" then
+  if fs.exists("output.dfpwm") then fs.delete("output.dfpwm") end
+  shell.run("wget", RAW_BASE .. "output.dfpwm?t=" .. os.epoch("utc"), "output.dfpwm")
+else
+  if fs.exists("output.32vid") then fs.delete("output.32vid") end
+  shell.run("wget", RAW_BASE .. "output.32vid?t=" .. os.epoch("utc"), "output.32vid")
+end
+
+-- 8. Закрываем Issue (чтобы не висели)
+local close_url = ISSUE_URL .. "/" .. issue_number
+http.request(close_url, "PATCH", textutils.serializeJSON({ state = "closed" }), {
+  ["Authorization"] = "Bearer " .. TOKEN,
+  ["Accept"] = "application/vnd.github+json",
+  ["User-Agent"] = "ComputerCraft"
+})
+
+-- 9. Завершение и воспроизведение
+setStatus("ВОСПРОИЗВЕДЕНИЕ...")
+sleep(1)
+
+local mon = peripheral.find("monitor")
+if mode == "image" then
+  if mon then
+    term.redirect(mon); term.clear(); term.setCursorPos(1, 1); shell.run("paint", "output.image"); term.restore()
+  else
+    shell.run("paint", "output.image")
+  end
+elseif mode == "music" then
+  shell.run("speaker", "play", "output.dfpwm")
+else
+  local PLAYER_FILE = "32vid-player-mini.lua"
+  if not fs.exists(PLAYER_FILE) then
+    shell.run("wget", "https://raw.githubusercontent.com/MCJack123/sanjuuni/master/32vid-player-mini.lua", PLAYER_FILE)
+  end
+  if mon then
+    term.redirect(mon); term.setBackgroundColor(colors.black); term.clear(); term.setCursorPos(1, 1); shell.run(PLAYER_FILE, "output.32vid"); term.restore()
+  else
+    shell.run(PLAYER_FILE, "output.32vid")
+  end
+end
