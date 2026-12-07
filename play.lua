@@ -17,18 +17,41 @@ if (mode ~= "video" and mode ~= "music" and mode ~= "image") or not url then
   return
 end
 
--- 1. Токен
-local TOKEN = ""
-if fs.exists("token.txt") then
+-- 1. Функция расшифровки токена
+local function getDecryptedToken()
+  if not fs.exists("token.txt") then
+    return nil, "Файл token.txt не найден!"
+  end
+  
   local f = fs.open("token.txt", "r")
-  TOKEN = f.readAll():gsub("%s+", "")
+  local hex = f.readAll():gsub("%s+", "")
   f.close()
-else
-  write("Введите токен GitHub: ")
-  TOKEN = read("*")
-  local f = fs.open("token.txt", "w")
-  f.write(TOKEN)
-  f.close()
+  
+  -- Переводим из HEX в байты
+  local encrypted = ""
+  for i = 1, #hex, 2 do
+    local charCode = tonumber(hex:sub(i, i+1), 16)
+    if charCode then
+      encrypted = encrypted .. string.char(charCode)
+    end
+  end
+  
+  -- Расшифровываем XOR (ключ: CubeTubeSecret)
+  local key = "CubeTubeSecret"
+  local token = ""
+  for i = 1, #encrypted do
+    local charCode = bit32.bxor(string.byte(encrypted, i), string.byte(key, (i - 1) % #key + 1))
+    token = token .. string.char(charCode)
+  end
+  
+  return token
+end
+
+local TOKEN, err = getDecryptedToken()
+if not TOKEN then
+  print("Ошибка: " .. err)
+  print("Пожалуйста, переустановите CubeTube через install.lua")
+  return
 end
 
 -- 2. Функция записи статуса для GUI
