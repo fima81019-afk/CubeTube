@@ -4,15 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: 'URL файла для скачивания'
+        description: 'URL файла'
         required: true
-        default: 'https://raw.githubusercontent.com/fima81019-afk/CubeTube/main/temp.mp4'
       mode:
         description: 'Режим (video/music)'
         required: true
         default: 'video'
       aspect:
-        description: 'Аспект (например 4x3)'
+        description: 'Аспект'
         required: false
         default: '4x3'
 
@@ -26,22 +25,13 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg libpoco-dev zlib1g-dev pkg-config libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev libavdevice-dev
+          sudo apt-get install -y ffmpeg
 
-      - name: Build sanjuuni from local folder
+      - name: Download sanjuuni release
         run: |
-          cd .github/workflows/sanjuuni
-          # 1. Чиним формат файла
-          sed -i 's/\r$//' configure
-          # 2. Применяем патч для FFmpeg 7 (замена функции)
-          sed -i 's/swr_alloc_set_opts/swr_alloc_set_opts2/g' configure
-          # 3. Даем права и запускаем
-          chmod +x configure
-          sh ./configure
-          # 4. Собираем
-          make -j$(nproc)
-          cp sanjuuni ../../../sanjuuni
-          cd ../../..
+          # Качаем готовый проверенный бинарник sanjuuni (Linux)
+          wget https://github.com/MCJack123/sanjuuni/releases/download/v1.0/sanjuuni-linux64 -O sanjuuni
+          chmod +x sanjuuni
 
       - name: Download and convert
         shell: bash
@@ -50,11 +40,11 @@ jobs:
           curl -L -o input_file "${{ github.event.inputs.url }}"
           
           if [ "${{ github.event.inputs.mode }}" = "video" ]; then
-            # Конвертируем в RGB с кодеком libx264rgb
-            ffmpeg -i input_file -vf "scale=82:52,setsar=1" -pix_fmt rgb24 -c:v libx264rgb -preset fast -crf 23 -an input_fixed.mp4
-            mv input_fixed.mp4 input_file
+            # Конвертируем в RGB, без метаданных
+            ffmpeg -i input_file -vf "scale=82:52,setsar=1" -pix_fmt rgb24 -c:v libx264rgb -preset fast -crf 23 -an -map_metadata -1 input_fixed.mp4
             
-            ./sanjuuni -i input_file -o output.32vid --32vid -w 82 -h 52 -m
+            # Запускаем sanjuuni из скачанного релиза
+            ./sanjuuni -i input_fixed.mp4 -o output.32vid --32vid -w 82 -h 52 -m
           else
             ffmpeg -i input_file -vn -ar 44100 -ac 2 -f dfpwm output.dfpwm
           fi
@@ -63,7 +53,6 @@ jobs:
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          
           if [ "${{ github.event.inputs.mode }}" = "video" ]; then
             git add output.32vid
             git commit -m "Add output.32vid" || exit 0
@@ -72,9 +61,3 @@ jobs:
             git commit -m "Add output.dfpwm" || exit 0
           fi
           git push
-
-      - name: Close Issue
-        if: always()
-        run: |
-          # Опционально: закрываем Issue, если есть токен
-          echo "Workflow finished"
