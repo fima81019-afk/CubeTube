@@ -1,46 +1,22 @@
--- play.lua
-local API_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/actions/workflows/auth.yml/dispatches"
+local RELAY_URL = "https://cubetube-relay.твой-ник.workers.dev"
+local RELAY_SECRET = "CubeTubeSecret123" -- Тот пароль, что придумал
 local ISSUE_URL = "https://api.github.com/repos/fima81019-afk/CubeTube/issues"
-local RAW_BASE = "https://raw.githubusercontent.com/fima81019-afk/CubeTube/main/"
 
--- ВСТАВЬ СЮДА СВОЙ ЗАШИФРОВАННЫЙ ТОКЕН (из скрипта выше)
-local ENC_TOKEN = "JB0SOmJFFVQqFBo/Nx4nPQFwSnB2MQ0nAg43GwEXViY/AkQCISsFBA=="
+-- ... твой код проверки аргументов ...
 
-local args = { ... }
-local mode = args[1]
-local url = args[2]
-local aspect = args[3] or "4x3"
-
-if (mode ~= "video" and mode ~= "music" and mode ~= "image") or not url then
-  print("Использование: play video/music/image <ссылка>")
-  return
-end
-
-local function setStatus(s)
-  local f = fs.open("status.txt", "w")
-  f.write(s)
-  f.close()
-end
-
-setStatus("WAIT_PC")
-if peripheral.find("monitor") then shell.run("bg", "gui.lua") end
-
--- 3. Отправляем задачу и зашифрованный токен в GitHub Action
-print("Отправка задачи (шифрование)...")
+-- Отправка на Worker
 local body = textutils.serializeJSON({
-  event_type = "play_task",
-  client_payload = {
-    enc_token = ENC_TOKEN,
     mode = mode,
     url = url,
     aspect = aspect
-  }
 })
 
-local res, err = http.post(API_URL, body, {
-  ["Accept"] = "application/vnd.github+json",
-  ["User-Agent"] = "ComputerCraft"
+local res, err = http.post(RELAY_URL .. "?secret=" .. RELAY_SECRET, body, {
+    ["Content-Type"] = "application/json",
+    ["User-Agent"] = "ComputerCraft"
 })
+
+-- ... дальше проверка кода ответа (должен быть 200) ...
 
 if not res then
   print("Ошибка сети: " .. tostring(err))
