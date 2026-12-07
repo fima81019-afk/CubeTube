@@ -15,20 +15,18 @@ for y = 1, #art do
     term.setCursorPos(startX, startY + y - 1)
     term.blit(art[y][1], art[y][2], art[y][3])
 end
-print("")
-for y = 1, #art do
-    term.setCursorPos(startX, startY + y - 2)
-    term.blit("Удаление CubeTube")
-end
-print("")
 term.setCursorPos(1, h)
 term.setCursorBlink(false)
-sleep(5)
+sleep(2)
 shell.run("clear")
 
-local files = {"play.lua", "gui.lua", "token.txt"}
+local files = {"play.lua", "gui.lua", "token.txt", "startup"}
 for _, f in ipairs(files) do
     if fs.exists(f) then
+        -- СНИМАЕМ ЗАЩИТУ ПЕРЕД УДАЛЕНИЕМ
+        if fs.isReadOnly(f) then
+            fs.setReadOnly(f, false) 
+        end
         fs.delete(f)
         print("Удален: " .. f)
         sleep(0.5)
@@ -36,8 +34,7 @@ for _, f in ipairs(files) do
 end
 
 print("CubeTube полностью удален!")
-print("Спасибо за использование")
-sleep(5)
+sleep(2)
 
 if fs.exists("uninstall.lua") then
     fs.delete("uninstall.lua")

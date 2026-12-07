@@ -9,38 +9,37 @@ local art = {
 }
 
 shell.run("clear")
-
-if not fs.exists("play.lua") then
-    print("1/3 Скачивание play.lua...")
-    shell.run("wget", github .. "play.lua", "play.lua")
-    sleep(1)
-else
-    print("1/3 play.lua уже существует. Пропускаем...")
-    sleep(1)
-end
-
-shell.run("clear")
-
-if not fs.exists("gui.lua") then
-    print("2/3 Скачивание gui.lua...")
-    shell.run("wget", github .. "gui.lua", "gui.lua")
-    sleep(1)
-else
-    print("2/3 gui.lua уже существует. Пропускаем...")
-    sleep(1)
-end
-
-shell.run("clear")
-
-print("3/3 Загрузка токена...")
-if fs.exists("token.txt") then
-    fs.delete("token.txt")
-end
-shell.run("wget", github .. "totek.txt", "totek.txt")
+print("1/2 Скачивание play.lua...")
+shell.run("wget", github .. "play.lua", "play.lua")
 sleep(1)
 
 shell.run("clear")
+print("2/2 Скачивание gui.lua...")
+shell.run("wget", github .. "gui.lua", "gui.lua")
+sleep(1)
 
+shell.run("clear")
+print("Настройка токена")
+print("Введи свой GitHub токен (ghp_...):")
+
+local token = read("*") -- Звездочка скрывает символы при вводе
+
+if token and token ~= "" then
+    local f = fs.open("token.txt", "w")
+    f.write(token)
+    f.close()
+    
+    -- СТАВИМ ЗАЩИТУ! Теперь игроки не смогут открыть или изменить файл через edit
+    fs.setReadOnly("token.txt") 
+    print("\nТокен сохранен и защищен!")
+else
+    print("\nТокен не введен. Плеер не будет работать.")
+end
+
+sleep(2)
+shell.run("clear")
+
+-- Отрисовка логотипа
 local w, h = term.getSize()
 local logoW = 12
 local logoH = #art
@@ -54,6 +53,7 @@ end
 
 local text1 = "Удачного пользования"
 local text2 = "CubeTube"
+
 term.setCursorPos(math.floor((w - #text1) / 2) + 1, startY + logoH + 2)
 term.write(text1)
 term.setCursorPos(math.floor((w - #text2) / 2) + 1, startY + logoH + 3)
