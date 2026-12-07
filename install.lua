@@ -19,18 +19,25 @@ shell.run("wget", github .. "gui.lua", "gui.lua")
 sleep(1)
 
 shell.run("clear")
-print("Настройка токена")
-print("Введи свой GitHub токен (ghp_...):")
 
-local token = read("*") -- Звездочка скрывает символы при вводе
-
-if token and token ~= "" then
-    local f = fs.open("token.txt", "w")
-    f.write(token)
-    f.close()
-    print("\nТокен сохранен!")
+-- Проверяем, есть ли уже токен
+if fs.exists("token.txt") then
+    print("Токен уже существует.")
+    print("Пропускаем настройку токена.")
 else
-    print("\nТокен не введен. Плеер не будет работать.")
+    print("Настройка токена")
+    print("Введи свой GitHub токен (ghp_...):")
+    
+    local token = read("*") -- Звездочка скрывает символы при вводе
+    
+    if token and token ~= "" then
+        local f = fs.open("token.txt", "w")
+        f.write(token)
+        f.close()
+        print("\nТокен сохранен!")
+    else
+        print("\nТокен не введен. Плеер не будет работать.")
+    end
 end
 
 sleep(2)
