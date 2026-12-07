@@ -49,17 +49,13 @@ jobs:
           set -e
           curl -L -o input_file "${{ github.event.inputs.url }}"
           
-          # Если это видео, принудительно перекодируем его под нужное разрешение
           if [ "${{ github.event.inputs.mode }}" = "video" ]; then
-            # Перекодируем видео в формат, который точно поймет sanjuuni
-            # Масштабируем до 82x52 (твой монитор), убираем звук
-            ffmpeg -i input_file -vf "scale=82:52:force_original_aspect_ratio=decrease,pad=82:52:(ow-iw)/2:(oh-ih)/2" -an -c:v libx264 -preset fast -crf 23 input_fixed.mp4
+            # КОНВЕРТИРУЕМ В RGB (это чинит падение sanjuuni!)
+            ffmpeg -i input_file -vf "scale=82:52:force_original_aspect_ratio=decrease,pad=82:52:(ow-iw)/2:(oh-ih)/2" -pix_fmt rgb24 -an -c:v libx264 -preset fast -crf 23 input_fixed.mp4
             mv input_fixed.mp4 input_file
             
-            # Запускаем sanjuuni с правильными параметрами
             ./sanjuuni -i input_file -o output.32vid --32vid -w 82 -h 52 -m
           else
-            # Для музыки
             ffmpeg -i input_file -vn -ar 44100 -ac 2 -f dfpwm output.dfpwm
           fi
 
